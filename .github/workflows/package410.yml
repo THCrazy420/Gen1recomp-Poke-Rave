@@ -1,0 +1,40 @@
+name: Package Poke Rave 4.1.0
+on:
+  push:
+    branches: [build/4.1.0-pass1174]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.repository == 'THCrazy420/Gen1recomp-Poke-Rave'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      REPO: THCrazy420/Gen1recomp-Poke-Rave
+      SOURCE: ad692e758351e04d43afd5d1377ae0677b61fba8
+      ASSET: rave_fx-4.1.0.zip
+      EXPECTED: 497054fda966ab82e728c16e2dd0f929faab5210a20080563b971d37cb82529e
+    steps:
+      - name: Read the exact source commit
+        run: |
+          git init -q source
+          git -C source fetch --quiet --depth=1 "https://github.com/$REPO.git" "$SOURCE"
+          git -C source checkout --quiet --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE"
+          echo '034c896400ff6e55a83c10e1707388b8f1dabe7cc1aa46f4b2ee6a07a65cf3fd  source/build.py' | sha256sum -c -
+      - name: Get the owner's original release archive
+        run: |
+          curl --fail --location --retry 3 --silent --show-error "https://github.com/$REPO/releases/download/4.0.1/POKE_RAVE_DEV607_PRIVATE_FULL_WINDOWS_MOD.2.zip" -o base.zip
+          echo 'ce42f77cbbd930990dda2b246512aebe04b44f5d67bbc9046c9f6483b56788f6  base.zip' | sha256sum -c -
+      - name: Build and verify the complete mod
+        run: |
+          python3 source/build.py base.zip "$ASSET"
+          echo "$EXPECTED  $ASSET" | sha256sum -c -
+      - name: Attach only to the matching draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$REPO/releases/501904569" | jq -e --arg commit "$SOURCE" '.draft and .tag_name == "4.1.0" and .target_commitish == $commit and (.assets | length == 0)'
+          gh release upload 4.1.0 "$ASSET" --repo "$REPO"
