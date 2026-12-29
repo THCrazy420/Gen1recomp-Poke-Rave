@@ -9713,6 +9713,8 @@ end
 -- the stack, including for misses, and give every hit its own material row.
 -- Install once in a fresh scope because the module has 200 active locals.
 ;(function()
+  local standardQuery618=CinematicAtmos._raveLaserSurfaceAt
+  local standardInside618=CinematicAtmos._raveSurfaceInside
   local function finishSurface603(ax,ay,az,dx,dy,dz,len,hu,q,nx,ny,nz)
     hu=max(0,min(1,hu))
     -- Every contact lies on the original centerline. Top intersections are
@@ -9748,6 +9750,11 @@ function CinematicAtmos._traceRaveLaserToSurface(ax,ay,az,bx,by,bz)
   -- This gives precise wall/floor contact with O(cells-crossed) cached lookups,
   -- independent of total beam length and without framebuffer/depth readback.
   local scratch=CinematicAtmos._raveTraceScratch
+  local compact618=CinematicAtmos._raveLaserSurfaceAt==standardQuery618
+    and CinematicAtmos._raveSurfaceInside==standardInside618 and getmetatable(scratch)==nil
+    and type(FW.outsideLaserTail618)=="function"
+    and type(FW.laserColumn618)=="function" and type(FW.outsideLaserWorld618)=="function"
+  local column618=compact618 and FW.laserColumn618 or CinematicAtmos._raveLaserSurfaceAt
   local CONTACT_TOP_BIAS=.015
   -- Dev521: keep the actual intersection parameter, and use a tiny probe
   -- only to select the column *after* a boundary. Never advance the hit by
@@ -9768,7 +9775,7 @@ function CinematicAtmos._traceRaveLaserToSurface(ax,ay,az,bx,by,bz)
   -- placed inside a tall support is allowed to leave that column before the next
   -- real surface can become a contact.
   do
-    local q=CinematicAtmos._raveLaserSurfaceAt(FW,ax,az,scratch)
+    local q=column618(FW,ax,az,scratch)
     if q and q.valid then
       local top=(tonumber(q.groundY) or 0)+((q.water and .045) or CONTACT_TOP_BIAS)
       wasInside=ay<=top
@@ -9779,7 +9786,10 @@ function CinematicAtmos._traceRaveLaserToSurface(ax,ay,az,bx,by,bz)
     iter=iter+1
     local su=min(1,u+probeU)
     local sx,sz=ax+dx*su,az+dz*su
-    local q=CinematicAtmos._raveLaserSurfaceAt(FW,sx,sz,scratch)
+    local q,offMap618=column618(FW,sx,sz,scratch)
+    -- Evaluate both ends with the same arithmetic as the original
+    -- probes. The path is monotone in each axis over [su, 1].
+    if compact618 and offMap618 and FW.outsideLaserTail618(sx,sz,ax+dx,az+dz) then return nil end
 
     -- Resolve the end of the current real voxel column. Valid production
     -- queries provide exact bounds. The 8-unit fallback exists only for an
@@ -9809,7 +9819,11 @@ function CinematicAtmos._traceRaveLaserToSurface(ax,ay,az,bx,by,bz)
     -- 8-unit probe interval changes from outside to inside, binary-refine the
     -- transition instead of accepting the coarse interval endpoint. Production
     -- FlatWorldInteraction takes the faster exact-column path above.
-    if not boundedColumn and not wasInside and uEnd>u+EPS_U then
+    -- When both probes are outside all observed regions, all three
+    -- fallback samples are certified misses. Keep the same 8-unit step
+    -- and full binary refinement whenever the end can reach a region.
+    if not boundedColumn and not wasInside and uEnd>u+EPS_U
+        and not (compact618 and offMap618 and FW.outsideLaserWorld618(ax+dx*uEnd,az+dz*uEnd)) then
       local ex,ey,ez=ax+dx*uEnd,ay+dy*uEnd,az+dz*uEnd
       local endInside,endQ=CinematicAtmos._raveSurfaceInside(FW,ex,ey,ez,scratch)
       local startInside=CinematicAtmos._raveSurfaceInside(FW,ax+dx*su,ay+dy*su,az+dz*su,scratch)
@@ -15158,6 +15172,14 @@ function CinematicAtmos._buildRaveLaserSegments(Voxel3D,frame,player)
       CinematicAtmos._qaAutoGateTrace.beam609=CinematicAtmos._raveBeam609
     end
   end
+  if CinematicAtmos._raveStoryFrame556 and CinematicAtmos._raveDropModule568 and
+      CinematicAtmos._raveDropModule568.sight618 then
+    local q=CinematicAtmos._raveStoryFrame556
+    q.sight618=CinematicAtmos._raveDropModule568.sight618(q,festival,t,
+      CinematicAtmos._raveUserChoice(weatherSettings(),'raveFlashSafety','standard'),
+      laserPattern~='auto' or autoHardDark or CinematicAtmos._raveSoloPlan617 or
+      CinematicAtmos._raveRapidEvent446 or CinematicAtmos._raveFakeHoldActive873,laserScale)
+  end
   CinematicAtmos._raveSoloClock617=t
   CinematicAtmos._raveAimFrameOwner803=CinematicAtmos._raveAimModule803 and
     CinematicAtmos._raveAimModule803.owner(festival,t,
@@ -15951,6 +15973,7 @@ function CinematicAtmos._buildRaveLaserSegments(Voxel3D,frame,player)
           ss[1],ss[2],ss[3]=sx,sy,sz;ss[4],ss[5],ss[6]=tx,ty,tz
           ss[7],ss[8],ss[9],ss[10],ss[11]=r,g,b,alpha,width
           ss[12],ss[13]=ix,iz
+          ss.lane618=CinematicAtmos._raveStoryClaim556 and lane or nil
           ss.family527="core";ss.color531Epoch=CinematicAtmos._raveLaserBuildEpoch680
           ss[34]=CinematicAtmos._raveLaserBuildEpoch680 -- epoch for the shared AUTO lease
           ss[35]=1 -- Pass712 persistent classification ONLY for this ordinary world ray
@@ -16068,6 +16091,7 @@ function CinematicAtmos._buildRaveLaserSegments(Voxel3D,frame,player)
         -- Keep tags out of the legacy base-lattice range [-99..99]; slots
         -- 18..30 belong to the collision and cloud glow passes.
         ss[12],ss[13]=120+c.ix%10000,200+c.iz%10000
+        ss.lane618=(c.ix+c.iz*3+(c.bank-1)*2)%4
         ss.family527="wide";ss.color531Epoch=CinematicAtmos._raveLaserBuildEpoch680
         ss.wide516X,ss.wide516Z=CinematicAtmos._raveWideX516,CinematicAtmos._raveWideZ516
         ss.wide516Epoch=CinematicAtmos._raveLaserBuildEpoch680
@@ -16590,7 +16614,9 @@ function CinematicAtmos._buildRaveLaserSegments(Voxel3D,frame,player)
           ss[10]=(CinematicAtmos._raveOpticalSustain682 and
             CinematicAtmos._raveOpticalSustain682.apply(t,
               (ss.wide516Epoch==CinematicAtmos._raveLaserBuildEpoch680 and ss.wide516X) or role,
-              (ss.wide516Epoch==CinematicAtmos._raveLaserBuildEpoch680 and ss.wide516Z) or bank,showSerial,ss[10])
+              (ss.wide516Epoch==CinematicAtmos._raveLaserBuildEpoch680 and ss.wide516Z) or bank,showSerial,ss[10],
+              CinematicAtmos._raveStoryFrame556,CinematicAtmos._raveFixtureState,
+              (ss.family527=='core' or ss.family527=='wide') and ss.lane618)
             or ss[10])*bus
         elseif CinematicAtmos._ravePhrasePlan672 and CinematicAtmos._ravePhraseModule672
             and festival.directorSharedConductor==true then
@@ -18549,13 +18575,46 @@ function CinematicAtmos._raveBudgetFloorPoolExposure(rows,q)
   return attenuated,peak,minScale
 end
 
+-- private.18: only detached, fully overwritten numeric vertex rows can be
+-- recycled. No sample, visibility decision, probe, or index is retained.
+-- Cap spares independently of the number of active receivers, and discard
+-- them on an empty batch, hard OFF or renderer invalidation. Cold rows use
+-- fixed-size Lua literals so insertion does not repeatedly grow the array.
+CinematicAtmos._floorSpare618={}
+CinematicAtmos._envSpare618={}
+CinematicAtmos._shadowSpare618={}
+CinematicAtmos._floorGain618={}
+CinematicAtmos._envGain618={}
+function CinematicAtmos._beginReceiverGain618(g)
+  g[1],g[2],g[3],g[4]=nil,nil,nil,nil
+  g.last,g.x,g.z,g.shared=nil,nil,nil,nil
+end
+function CinematicAtmos._takeReceiverRow618(pool,short)
+  local i=#pool
+  if i>0 then local row=pool[i];pool[i]=nil;return row end
+  if short then return {0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0} end
+  return {0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0}
+end
+function CinematicAtmos._trimReceiverRows618(rows,n,old,pool,limit)
+  if n==0 then
+    for i=#pool,1,-1 do pool[i]=nil end
+    for i=old,1,-1 do rows[i]=nil end
+    return
+  end
+  local k=#pool
+  for i=old,n+1,-1 do
+    if k<limit and rows[i] then k=k+1;pool[k]=rows[i] end
+    rows[i]=nil
+  end
+end
+
 function CinematicAtmos._buildRaveFloorRows(Voxel3D,frame,player)
   local rows=CinematicAtmos._raveFloorRows;local indices=CinematicAtmos._raveFloorIndices
   local rave=max(0,min(1,tonumber(frame and frame.weather and frame.weather.raveAmount) or 0))
   local floorScale=CinematicAtmos._raveFloorLightScale()
   local realismScale=CinematicAtmos._raveRealismScale()
-  if rave<.02 or floorScale<.001 or not Voxel3D then for i=#rows,1,-1 do rows[i]=nil end;CinematicAtmos._ensureQuadIndices(indices,0);CinematicAtmos._raveFloorCount=0;CinematicAtmos._raveFloorOverlapPeak=0;CinematicAtmos._raveFloorBudgetAttenuated=0;CinematicAtmos._raveFloorMinBudgetScale=1;return rows,indices,0 end
-  local anchor=worldPrecipAnchor(Voxel3D,player);if not anchor then for i=#rows,1,-1 do rows[i]=nil end;CinematicAtmos._ensureQuadIndices(indices,0);CinematicAtmos._raveFloorCount=0;CinematicAtmos._raveFloorOverlapPeak=0;CinematicAtmos._raveFloorBudgetAttenuated=0;CinematicAtmos._raveFloorMinBudgetScale=1;return rows,indices,0 end
+  if rave<.02 or floorScale<.001 or not Voxel3D then CinematicAtmos._trimReceiverRows618(rows,0,#rows,CinematicAtmos._floorSpare618,48);CinematicAtmos._ensureQuadIndices(indices,0);CinematicAtmos._raveFloorCount=0;CinematicAtmos._raveFloorOverlapPeak=0;CinematicAtmos._raveFloorBudgetAttenuated=0;CinematicAtmos._raveFloorMinBudgetScale=1;return rows,indices,0 end
+  local anchor=worldPrecipAnchor(Voxel3D,player);if not anchor then CinematicAtmos._trimReceiverRows618(rows,0,#rows,CinematicAtmos._floorSpare618,48);CinematicAtmos._ensureQuadIndices(indices,0);CinematicAtmos._raveFloorCount=0;CinematicAtmos._raveFloorOverlapPeak=0;CinematicAtmos._raveFloorBudgetAttenuated=0;CinematicAtmos._raveFloorMinBudgetScale=1;return rows,indices,0 end
   local segs,count=CinematicAtmos._buildRaveLaserSegments(Voxel3D,frame,player)
   local fallbackT=max(0,tonumber(ForestAtmos.time) or 0)
   local t,bpm,show=CinematicAtmos._raveShowSyncInternal(fallbackT);local beat=CinematicAtmos._raveBeatAt(t,bpm,show)
@@ -18567,6 +18626,9 @@ function CinematicAtmos._buildRaveFloorRows(Voxel3D,frame,player)
   local FloorContact639=cachedRequire('RaveFloorContact639')
   local FWfloor639=cachedRequire('FlatWorldInteraction')
   CinematicAtmos._raveFloorContactScratch639=CinematicAtmos._raveFloorContactScratch639 or {}
+  -- Sample each contact in world space. Only the four pure base gains
+  -- are shared within this festival snapshot, as in the fog builder.
+  CinematicAtmos._beginReceiverGain618(CinematicAtmos._floorGain618)
   local n,q=0,0;local old=#rows;local maxPools=floor(max(8,min(60,28*realismScale+.5)))
   for i=1,count do
     if q>=maxPools then break end
@@ -18592,11 +18654,15 @@ function CinematicAtmos._buildRaveFloorRows(Voxel3D,frame,player)
         local dx,dy,dz=x1-x0,y1-y0,z1-z0;local len=max(.001,sqrt(dx*dx+dy*dy+dz*dz));local incidence=max(.12,min(1,abs(dy)/len))
         local alpha=(tonumber(ss[10]) or 0)*rave*(.08+.38*kick+.20*bass+.18*impact+.20*dropEvent+.10*drop)*(tonumber(show.floor) or 1)*floorScale*(tonumber(festival.floor) or 1)*(.72+.28*incidence)*(1+bassVisual*bassPressure*.16)
         if dropEvent>.12 or impact>.18 or signature>.10 then alpha=alpha*(1.08+.30*dropEvent+.18*impact+.16*signature) end
-        if envBanks464 and envBanks464.level then alpha=alpha*envBanks464.level(festival,"floor",landX,landZ) end
+        if envBanks464 and envBanks464.level then
+          if envBanks464.receiverLevel618 and count>4 then
+            alpha=alpha*envBanks464.receiverLevel618(festival,"floor",landX,landZ,CinematicAtmos._floorGain618)
+          else alpha=alpha*envBanks464.level(festival,"floor",landX,landZ) end
+        end
         local radius=(4.8+(tonumber(ss[11]) or 1)*2.05+kick*2.8+bass*2.2+impact*1.2+dropEvent*2.4)*(1+max(0,realismScale-1)*.07)*(1+bassVisual*(.08*bass+.12*kick+.15*dropEvent))
         local phase=hash2(tonumber(ss[12]) or i,tonumber(ss[13]) or i,945)
         for ci=1,4 do
-          n=n+1;local row=rows[n];if not row then row={};rows[n]=row end
+          n=n+1;local row=rows[n];if not row then row=CinematicAtmos._takeReceiverRow618(CinematicAtmos._floorSpare618,true);rows[n]=row end
           local lx=(ci==1 or ci==4) and -1 or 1
           local lz=(ci<=2) and -1 or 1
           row[1],row[2],row[3]=landX,landY or groundY,landZ
@@ -18608,7 +18674,7 @@ function CinematicAtmos._buildRaveFloorRows(Voxel3D,frame,player)
       end
     end
   end
-  for i=n+1,old do rows[i]=nil end
+  CinematicAtmos._trimReceiverRows618(rows,n,old,CinematicAtmos._floorSpare618,48)
   CinematicAtmos._raveBudgetFloorPoolExposure(rows,q)
   CinematicAtmos._raveFloorCount=q
   CinematicAtmos._ensureQuadIndices(indices,q)
@@ -19650,7 +19716,8 @@ function CinematicAtmos._buildRaveEnvironmentRows(Voxel3D,frame,player)
     CinematicAtmos._raveProjectionQuadCount=0
     CinematicAtmos._raveWallTraceHitCount=0
     CinematicAtmos._raveGoboMorphBlend=0
-    for i=#rows,1,-1 do rows[i]=nil end
+    CinematicAtmos._trimReceiverRows618(rows,0,#rows,CinematicAtmos._envSpare618,128)
+    for i=#CinematicAtmos._shadowSpare618,1,-1 do CinematicAtmos._shadowSpare618[i]=nil end
     for i=CinematicAtmos._raveBounceProbeCount or 0,1,-1 do probes[i]=nil end
     CinematicAtmos._raveBounceProbeCount=0;local LPG=cachedRequire("LightProbeGrid");if LPG and LPG.clearShowSources then V.safeCall(LPG.clearShowSources)end;CinematicAtmos._ensureQuadIndices(indices,0);return rows,indices,0
   end
@@ -19745,17 +19812,24 @@ function CinematicAtmos._buildRaveEnvironmentRows(Voxel3D,frame,player)
   -- environment to >=.35, so OFF could still create contact/diffuse/spill rows
   -- and character probes. Clear every pooled row/probe and do no bounce work.
   if env<.001 then
-    for i=old,1,-1 do rows[i]=nil end
+    CinematicAtmos._trimReceiverRows618(rows,0,old,CinematicAtmos._envSpare618,128)
     for i=oldProbe,1,-1 do probes[i]=nil end
     CinematicAtmos._raveBounceProbeCount=0;CinematicAtmos._raveBounceCount=0;CinematicAtmos._raveShadowCount=0;local LPG=cachedRequire("LightProbeGrid");if LPG and LPG.clearShowSources then V.safeCall(LPG.clearShowSources)end
-    for i=#shadowRows,1,-1 do shadowRows[i]=nil end;CinematicAtmos._ensureQuadIndices(shadowIndices,0)
+    CinematicAtmos._trimReceiverRows618(shadowRows,0,#shadowRows,CinematicAtmos._shadowSpare618,32);CinematicAtmos._ensureQuadIndices(shadowIndices,0)
     CinematicAtmos._ensureQuadIndices(indices,0);return rows,indices,0
   end
 
+  CinematicAtmos._beginReceiverGain618(CinematicAtmos._envGain618)
   local function putQuad(cx,cy,cz,ux,uy,uz,vx,vy,vz,rU,rV,alpha,mode,r,g,b,refl,phase,nx,ny,nz,uv)
     -- Mode 3 belongs exclusively to the existing 20-mask gobo renderer.
     if mode~=3 and envBanks464 and envBanks464.level then
-      alpha=alpha*envBanks464.level(f,"environment",cx,cz)
+      -- Diffuse, contact, wall trace and crossed spill often share the
+      -- identical world x/z. The travelling light front depends on both
+      -- coordinates, never on Y or receiver mode. Scope the single-site
+      -- reuse and four-bank sampler to this synchronous build only.
+      if envBanks464.receiverLevel618 then
+        alpha=alpha*envBanks464.receiverLevel618(f,"environment",cx,cz,CinematicAtmos._envGain618)
+      else alpha=alpha*envBanks464.level(f,"environment",cx,cz) end
     end
     if alpha<.003 then return end
     -- Renderer-only frustum admission for all diffuse contact, gobo, water,
@@ -19765,7 +19839,7 @@ function CinematicAtmos._buildRaveEnvironmentRows(Voxel3D,frame,player)
         math.sqrt((tonumber(rU)or 0)^2+(tonumber(rV)or 0)^2)+8,
         'environmentQuadsCulled') then return end
     for ci=1,4 do
-      n=n+1;local row=rows[n];if not row then row={};rows[n]=row end
+      n=n+1;local row=rows[n];if not row then row=CinematicAtmos._takeReceiverRow618(CinematicAtmos._envSpare618);rows[n]=row end
       -- For conforming projections, uv carries the original projector's
       -- NORMALIZED full-footprint coordinates. Neighboring surface tiles must
       -- not each restart the gobo stencil at (-1,-1).
@@ -19808,7 +19882,7 @@ function CinematicAtmos._buildRaveEnvironmentRows(Voxel3D,frame,player)
         while #cache.order>shadowCacheCapacity do local dead=table.remove(cache.order,1);cache.entries[dead]=nil end
       end
     end
-    for ci=1,4 do shadowN=shadowN+1;local row=shadowRows[shadowN];if not row then row={};shadowRows[shadowN]=row end;local lu=(ci==1 or ci==4)and-1 or 1;local lv=(ci<=2)and-1 or 1
+    for ci=1,4 do shadowN=shadowN+1;local row=shadowRows[shadowN];if not row then row=CinematicAtmos._takeReceiverRow618(CinematicAtmos._shadowSpare618);shadowRows[shadowN]=row end;local lu=(ci==1 or ci==4)and-1 or 1;local lv=(ci<=2)and-1 or 1
       row[1],row[2],row[3]=centerX,cy+.025,centerZ;row[4],row[5],row[6],row[7]=lu,lv,alpha,0
       row[8],row[9],row[10],row[11]=0,0,0,.0;row[12],row[13],row[14],row[15]=ux,0,uz,size*.48;row[16],row[17],row[18],row[19]=vx,0,vz,size;row[20],row[21],row[22],row[23]=0,1,0,0;row[24],row[25],row[26]=lu,lv,1
     end
@@ -20245,8 +20319,8 @@ function CinematicAtmos._buildRaveEnvironmentRows(Voxel3D,frame,player)
   CinematicAtmos._raveVenueProjectionPlacementCount=localProjectionPlacements
   CinematicAtmos._raveWorldEventLightCount=eventLights
   local sc=CinematicAtmos._raveShadowCache;CinematicAtmos._raveShadowCacheHitCount=tonumber(sc and sc.hits)or 0;CinematicAtmos._raveShadowCacheMissCount=tonumber(sc and sc.misses)or 0;CinematicAtmos._raveShadowCacheEntryCount=sc and #(sc.order or {}) or 0
-  for i=shadowN+1,#shadowRows do shadowRows[i]=nil end;CinematicAtmos._raveShadowCount=shadowQ;CinematicAtmos._ensureQuadIndices(shadowIndices,shadowQ)
-  for i=n+1,old do rows[i]=nil end
+  CinematicAtmos._trimReceiverRows618(shadowRows,shadowN,#shadowRows,CinematicAtmos._shadowSpare618,32);CinematicAtmos._raveShadowCount=shadowQ;CinematicAtmos._ensureQuadIndices(shadowIndices,shadowQ)
+  CinematicAtmos._trimReceiverRows618(rows,n,old,CinematicAtmos._envSpare618,128)
   for i=physical+1,oldProbe do probes[i]=nil end
   CinematicAtmos._raveBounceProbeCount=physical
   local LPG=cachedRequire("LightProbeGrid");if LPG and LPG.replaceShowSources then V.safeCall(LPG.replaceShowSources,probes,physical,floor((tonumber(ForestAtmos.time)or 0)*50+.5))end
@@ -23820,6 +23894,7 @@ function CinematicAtmos.invalidate()
   end
   for _,k in ipairs({'_raveLaserRows','_raveFloorRows','_raveFloorIndices',
       '_raveEnvRows','_raveEnvIndices','_raveShadowRows','_raveShadowIndices',
+      '_floorSpare618','_envSpare618','_shadowSpare618','_floorGain618','_envGain618',
       '_raveFestivalRows','_raveBassWaveRows','_raveBassWaveIndices',
       '_raveSteamRows561','_raveSteamIndices561','_raveSteamPuffs561',
       '_spectacleRows564','_spectacleIndices564','_spectacleVolumeRows564',

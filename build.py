@@ -1,4 +1,4 @@
-"""Rebuild the dev.607 Pass1167 mod from the owner's local GitHub 4.0.1 ZIP."""
+"""Rebuild the 4.1.0 mod from the owner's local GitHub 4.0.1 ZIP."""
 import argparse
 import copy
 import hashlib
@@ -9,7 +9,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 BASE = 'ce42f77cbbd930990dda2b246512aebe04b44f5d67bbc9046c9f6483b56788f6'
-TARGET = 'fdc8bee5066591b3559ef6849032b49a48faff49eb2adb94abc5830aa5bea9ee'
+TARGET = '497054fda966ab82e728c16e2dd0f929faab5210a20080563b971d37cb82529e'
 
 
 def digest(path):
@@ -48,11 +48,29 @@ def assemble(base, stream, edited=False):
         if not edited and hashlib.sha256(data).hexdigest() != sha:
             raise ValueError('Changed source file ' + name)
         overlay[name] = data
-    with zipfile.ZipFile(base) as old, base.open('rb') as raw, zipfile.ZipFile(stream, 'w') as out:
+    patch = HERE / 'release-records.zip'
+    if not edited and digest(patch) != '9db62f0f23a4aea8c673b8c56f589272540782ada8ee9e35f3783cb05d73c713':
+        raise ValueError('Release record checksum mismatch')
+    with zipfile.ZipFile(patch) as records, patch.open('rb') as compressed, zipfile.ZipFile(base) as old, base.open('rb') as raw, zipfile.ZipFile(stream, 'w') as out:
+        # Reuse verified compressed entries across Python and zlib versions.
+        ordered = records.infolist()
+        limits = {r.filename: ordered[i+1].header_offset if i+1 < len(ordered) else records.start_dir
+                  for i, r in enumerate(ordered)}
+
+        def write_overlay(entry):
+            name = entry.filename
+            data = overlay.pop(name)
+            if edited:
+                out.writestr(copy.copy(entry), data, zipfile.ZIP_DEFLATED, compresslevel=9)
+            else:
+                if records.read(name) != data:
+                    raise ValueError('Source and compressed file differ for ' + name)
+                copy_record(compressed, out, records.getinfo(name), limits[name])
+
         entries = old.infolist()
         for index, entry in enumerate(entries):
             if entry.filename in overlay:
-                out.writestr(copy.copy(entry), overlay.pop(entry.filename), compresslevel=9)
+                write_overlay(entry)
             else:
                 end = entries[index + 1].header_offset if index + 1 < len(entries) else old.start_dir
                 copy_record(raw, out, entry, end)
@@ -62,7 +80,7 @@ def assemble(base, stream, edited=False):
             info.external_attr = 0o100644 << 16
             info.create_system = 3
             if name in overlay:
-                out.writestr(info, overlay.pop(name), zipfile.ZIP_DEFLATED, compresslevel=9)
+                write_overlay(info)
             else:
                 # Page the existing numeric analysis without decoding music.
                 bank = Path(name).parent.name
@@ -75,7 +93,7 @@ def assemble(base, stream, edited=False):
                 if len(page) != size:
                     raise ValueError('Incomplete analysis page ' + name)
                 out.writestr(info, page, zipfile.ZIP_STORED)
-        if overlay or len(out.filelist) != 4236:
+        if overlay or len(out.filelist) != 4268:
             raise ValueError('Unexpected file layout')
 
 
@@ -101,7 +119,7 @@ def main():
             output.close()
             args.output.unlink(missing_ok=True)
             raise
-    print('Local development build' if args.edited else 'Verified dev.607 private.15', sha)
+    print('Local development build' if args.edited else 'Verified 4.1.0', sha)
 
 
 if __name__ == '__main__':

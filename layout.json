@@ -1,45 +1,85 @@
 {
   "overlay": {
-    "lib/CustomMusic.lua": "fa83b1b2542f7c430af62be0088fb333ee7829718e6144d457112999bd8719d1",
+    "lib/BeatMakerApprovedUI.lua": "7e3311d1f2b927e928911d7f1f75f1bfa33e5bf44822522f31b9020799c59a2a",
+    "lib/CustomMusic.lua": "349b6be89a4a4910f212e767fc4c862b796d6d66d31fa591862c02bf81ad3604",
     "lib/DirectorChoreographyCore619.lua": "b86717834899e7799ee3e36057996c0c15d5bad0024d4fee0ba04b8d5f7e2a5f",
-    "lib/DirectorEnvironmentBanks464.lua": "03a6841e4c35ecde3e2e338998411f47c3a94ec32e99c140f74e1f11a260532f",
+    "lib/DirectorEnvironmentBanks464.lua": "de24682557cd1d8597ea7f3a29aea20556e9a10b093f00bc7089665563086410",
+    "lib/DirectorOpticalSustain682.lua": "b1507051282c2f01d6a63955cd4eac288337d1c5cdb6d8072a9cf2a770041f0a",
     "lib/DirectorSparseSolos617.lua": "930803fd1d3c56eed64db85e166c3e54076aa6f45350192f7b4c2f9d0958b4fd",
     "lib/DramalessAtmos.lua": "b400443f917aa6addf469e668d0b2778b25ed8c0c759af63a35afd9fa930f02d",
-    "lib/FlatWorldInteraction.lua": "473fcd01fa752da6dfd773923afd8f5dab5574b39c394563cb0cbcf308ae58c3",
+    "lib/FlatWorldInteraction.lua": "79fb4ac39a4b549a8e2b645fe41cebd529bcdf9ab9e3eaa9146fecc8ee07d0ce",
     "lib/LaserWorldRay522.lua": "f7d5dbef5e28db7f2897ce2eb4288870e86374b2f3a4596019412aa7203946f9",
+    "lib/MusicMaker.lua": "64599e98bb4079f76ed4af6e9af5f30a1606e2a3551a87fae816711859fcd282",
+    "lib/MusicMakerStudio.lua": "37ae999cf148daeb85458aeffd8fa700d4d051752fe6db2cce38029e5ae1b430",
     "lib/RaveInstrumentAnalysis.lua": "7694950ffa7b468bda7a570e92a49b8ded3322a652e86f075839661f8a5f0946",
+    "lib/RaveMusic.lua": "50a873921120bd3f6a0e07ecb03b7a513255f86ecb6f6b225d3d38d78d14d847",
     "lib/RaveSpectrumAnalysis.lua": "e708990a667221813e6f6bf18a4ef2ad0aff416b2972cd9693b4f78e8320c88b",
     "lib/RaveViewCulling556.lua": "0337891737bdb239639ea407d82548078b24b946d82cde92121603753476fc8d",
     "lib/WorldTour.lua": "aa9acb1ba0bdaab6f49ef176113b12fdf478b70c8cb07d68dbb6ba57b07d54c3",
-    "lib/WorldTourHUD.lua": "6cfcaf7392d61dc6fde923d598f7aaf56211959b5ff4d662f0104623033ee9b7",
+    "lib/WorldTourHUD.lua": "f1e06ab44d0cf8557fd35953063e82624532fb472b7be5d50452628f581ef63d",
     "lib/WorldTourSongAnalyzer.lua": "4cb159ec24bc6216394a81b111631cb7d09d8090307bfc9d7fd1d3f8e7b728be",
-    "lib/voxel_atmos/CinematicAtmos.lua": "c2d5fdfddea997bff4b267b1db98896fbc021751fbe30b7e3b2252c4fe80437d",
-    "main.lua": "b5ab0dcba88b5662c909ae00b8f66cb8fd9c061cef9e203d617b0eb8acb93a93",
-    "manifest.json": "1dbed4584cba049136be18d4de05c77e9e2bc263d1d86df914cf174cdd7ed7d1",
+    "lib/voxel_atmos/CinematicAtmos.lua": "0562de58cb0793df5e4651d5f2c79946d9a0ac04a546ee9d51828cbb4533291b",
+    "main.lua": "d116d73190d797928249d6d9ee9bb7bc3b7457386881a7b4b90ea1041017dc96",
+    "manifest.json": "c18804b7d2e7f006d8e10233d1098216d27c319bfc8b69681cea7b360581605d",
+    "tests/poke_rave_pass1034_1035_dense_studios.lua": "43ada8d45a1c25ae030cd9b42da8a012b5036759fdb2c749a27032c13de01c67",
+    "lib/ShowProgrammingDesk482.lua": "d3e9482aad3bb4c2c612448c18af6c5e0cc240dfc30da11471d66ae4864a5abd",
     "lib/DirectorProduction488.lua": "69d92f6d2121574912d831b978fa07d92827c8ac29c6f323f96cef3d0d1425f5",
     "lib/DirectorSceneCraft489.lua": "dc63ad8922db926ee0a76f2d57039374a515a5058904a305c715c3880bfc1521",
     "lib/DirectorFormation491.lua": "bfeef9af6727e8ac49be58a04f4e1a6fa3bee9080247a5cf4a0e1b232e8990fa",
-    "lib/DirectorPCMIdentity495.lua": "68cf460e209a52dd54229c93669608b82a1460af559dd02b589b12d787e00c58",
+    "lib/DirectorPCMIdentity495.lua": "dce8c8f0d85ba17cf62710066f429be433716a8170e643d3acbb859dc2991d09",
     "lib/DirectorLaserPerformance499.lua": "99ffea4f4ce527ba15f5ce070c17f45f7a43ab9a3a01e30bce84df524611c587",
-    "lib/DirectorLaserStory556.lua": "3753ea1de926529837bc52e9f2b05de65a620b5dab1160a7f7d4c7d42c46f777",
+    "lib/DirectorLaserStory556.lua": "b47b44b7d753382c2f098bdc2e2b9cfb7e927ddcf16cfb1cfeb085d13f8e3a3e",
     "lib/DirectorChapterStory558.lua": "f555e1c90305f64644f21b924c8e50c7694877e4fc1a20d735f9e6563bfaacc1",
-    "lib/DirectorDropPayoff568.lua": "f65a4048225508dde6f0dd5125f3e8813e668c3e68a95706e6fccea7e99306fd",
+    "lib/DirectorSpectacle564.lua": "66d751a97c9c40ee4f3cdf9100afcd271b41a60cf810be24334e5e088b760dd8",
+    "lib/DirectorDropPayoff568.lua": "ebe360a096c0f69a141deb1d0f9b67c784ad4ce747bbbe6181893b2bbb1caf9b",
     "tests/dev570_cohort_blinder.lua": "e69fbee8fca2f9b51494df7dc4870dceb82cca49b5dd03e7e7538950f01b31cd",
     "lib/DirectorProgramme606.lua": "e3cf5a49f77e2aa1cbf0777eb6583d6e30ea4371bb9caa821317571d69ef6d0f",
-    "00_START_HERE_DEV607_PASS1159.md": "55cb22e0b52e82b5b8333316fc95daa4cc383fba030ffcb9a200bcd2d203a2f7",
-    "lib/DirectorDynamics607.lua": "036e093e18e9a0d0079c9df71ad8d47a5b6f2eccb58e062c44e455adebe8bddf",
-    "lib/DirectorInstrumentSolo607.lua": "417892f10a6a223f84f82a005028fec8e0e918077d54d2cc5a64e69ddc6d6805",
-    "lib/DirectorFormations608.lua": "1be6260f2783cfe51c53a8b0343ebe91db0c4c66287d5299dfbeb3d58930f05d",
+    "00_START_HERE_DEV607_PASS1159.md": "55043ebd9be0ba8bcb0c53200f31761192ce8414d68fc30abe40ca7cf3bbb943",
+    "lib/DirectorDynamics607.lua": "1a367664b37eb3cb50f797cd0b1a02cde7857c0035577230dda29b108b9e8b1f",
+    "lib/DirectorInstrumentSolo607.lua": "16fed01976a9e5cf3b5d59620576f54cfa320c0ae3c148cbb650c9f9b64ecf67",
+    "lib/DirectorFormations608.lua": "414dc581e554d3a254237e592609600bdb785b97623cb56de26d6224fbd37356",
     "lib/DirectorStage608.lua": "1f3b3aa4af960e0cc27820ef6ea7e97254b02380e9ccb022c63383bb1a23bb08",
-    "lib/DirectorBankEffects610.lua": "b3317db6431982019921957810030811957443833147c427628262be5a455414",
+    "lib/DirectorBankEffects610.lua": "8b7106d52091fe27a55c509db65e3fd49e654e8732e534b1dd1645ffb6594640",
     "lib/DirectorListening608.lua": "16a853584691ca147bae34fe349b232e927f32ed431f4e5834bfb066eeef619f",
-    "lib/DirectorPhrasing610.lua": "9490b9795f33f7aad8038a9a998ee65da83f8cdcdc2742e27749fc57de493581",
-    "lib/DirectorImportPerformance612.lua": "38dbc8c17b24a8c47dd3453cc5a030c736c0742b73a3605df5b72de4067ca52a"
+    "lib/DirectorPhrasing610.lua": "507a6257e8456146d8060364526b2ebc6eb7ba3bbb5232fdb0fb44e36edc9978",
+    "lib/DirectorImportPerformance612.lua": "38dbc8c17b24a8c47dd3453cc5a030c736c0742b73a3605df5b72de4067ca52a",
+    "lib/DirectorArrangements616.lua": "345d649d3847316da03c87c4342b344daba9dbce1743f7a192e19d1795bb5eff",
+    "lib/DirectorExits616.lua": "a8fa170d2f640125b3ae4d787b4ed7216931fa8d35783b305fa6ea758fe617ba",
+    "lib/DirectorGesturePalette616.lua": "678416e019073e1376fd2bcb2df02c9b4b8dbd62f78dad3d5a5ec2934b502b22",
+    "lib/DirectorSpectaclePalette616.lua": "ecebee5b48ded822c1278541accfe9a5067f118b4839bed574411ad8640e143e",
+    "lib/DirectorLaserIntent617.lua": "3d47198bda382cb10ad307bf69c7850359c384865299b1788267cb720d61aebd",
+    "00_START_HERE_DEV607_PASS1170.md": "fa7b62c57dc80e356f6b4d478245a05e2143f1ae27d9b48c1885a4cb27de97ef",
+    "00_START_HERE_DEV607_PASS1172.md": "ec4a046949340e4b78bc726fffd5433c493c088879e2a6c3c297917756e1edf9",
+    "00_START_HERE_DEV607_PASS1173.md": "e77886c936902ac0bd309446c43c8d4a290a6df293e2b3f5565949d9e601a03c",
+    "assets/ui/beatmaker/kanto/PocketDial.ttf": "4e1669a06ce8c1ea33fa15247bf827729f43da0c8cabb5dcdd84346a45aee66c",
+    "assets/ui/beatmaker/kanto/partner1.png": "6b90a1d1ccf6b73df8c9efc037a7bf95f96a20512457d132f5fb0acf824e1f9d",
+    "assets/ui/beatmaker/kanto/partner2.png": "7590fc59a7f1b533065c21ce7da803c3b7d316f6e819d348976c607abd004e33",
+    "assets/ui/beatmaker/kanto/partner3.png": "8a843a252a5dbed65f2f62e1c939ba7f4f9d007c831b07b7821154fe8958c1f5",
+    "assets/ui/beatmaker/kanto/partner4.png": "b997c12166c5b5b23859e1d83a995ec15b56ccbcef02d7c70c66f62f47853cd9",
+    "assets/ui/beatmaker/kanto/partner5.png": "b256a9a7704a43542d89013f2ddb8adad7dbedb20944e3b3f0cee824d41a63c4",
+    "assets/ui/beatmaker/kanto/partner6.png": "4b261ffb08e04d25897af36ca4cf7d7331c7d800b47c1f487c59005f5e61567f",
+    "assets/ui/beatmaker/kanto/partner7.png": "166292fd469ac17c8e8c887958a0d940f9d030139c11309c4cebcd92745775ca",
+    "assets/ui/beatmaker/kanto/partner8.png": "e08cd3e9b4c042f3c40ea2a705e2be26ba5635edfe7431a2d173a562712753b0",
+    "assets/ui/beatmaker/kanto/portrait.png": "c5fafce43f577cb37dc1e54efb0543d87371680754d420468760f5db5c323066",
+    "assets/ui/beatmaker/kanto/stage.png": "bcdef572fc72f826d14c348e9a371c3bd88999662dabc93f7d4b415dcff0f419",
+    "assets/ui/beatmaker/kanto/town.png": "c1ef8bafbaa1cd76ef7bad0413a1d0201c156a051cf02286944139ef0edf4730",
+    "lib/LightFxCueFinder1173.lua": "4c942dbb403d53d1f70e87ce134d7f8029dbccd57aee8d03c6ff2c6b24274285",
+    "tests/browser21.lua": "68736ac4ed810f021f7da51c5188f946901013e33207bb2ad8aadd29dac3f4d9",
+    "tests/dev607_kanto_cues.lua": "aeb6d456aa0a73e39b1dd57ed9cba3fc61f9f16071ec10f9c70ee40fa9294bac",
+    "tests/dev607_kanto_finder_ui.lua": "6f66dd0ea03e04b34d6f5abbe3813fa33a5a5b8fc774b20e2ade6f541810135b",
+    "tests/dev607_kanto_rack.lua": "5f63a5ef85ac600cdd4e1ba69e77c0cd6ec495b371eb2376e3ecdd0ba467aad8",
+    "tests/dev607_kanto_span.lua": "342e42dc7813fe3c0794f9d929685bc5947bc9f07875d147b2c528dc19ea752d",
+    "tests/freeze21.lua": "37186d930492424100eaf3747c7ca2f2d5cbfe91bf6838313458edd9b282b674",
+    "tests/history21.lua": "1acafe855ce2eaad9bdc4e38cab1f299db6b593551b50c4f2bb0e8249a7b4ba9",
+    "tests/player_guard.lua": "805e7defe73a1041e8c76f46dc0a389e3dce528c61d1c57d2478a8a9f9cdad19",
+    "00_START_HERE_DEV607_PASS1174.md": "ea3164246d2625b7266143f906a8153a6921d6b93319de330e8407c699c56666",
+    "lib/DawPartners1174.lua": "936ffc71f01c4bf353a342de0a952e41be53facd0a58d07d16bc92388d28d7b5",
+    "tests/dev607_daw_partners1174.lua": "0bf469820140ea3ce5a54860d95d12fd89a50b05602dcae8073776625331c9fe"
   },
   "append": [
     [
       "lib/DirectorFormations608.lua",
-      7850,
+      8068,
       15
     ],
     [
@@ -699,7 +739,7 @@
     ],
     [
       "lib/DirectorBankEffects610.lua",
-      9056,
+      18433,
       28
     ],
     [
@@ -709,13 +749,173 @@
     ],
     [
       "lib/DirectorPhrasing610.lua",
-      7003,
+      10528,
       28
     ],
     [
       "lib/DirectorImportPerformance612.lua",
       13463,
       28
+    ],
+    [
+      "lib/DirectorArrangements616.lua",
+      5295,
+      29
+    ],
+    [
+      "lib/DirectorExits616.lua",
+      5244,
+      29
+    ],
+    [
+      "lib/DirectorGesturePalette616.lua",
+      13156,
+      29
+    ],
+    [
+      "lib/DirectorSpectaclePalette616.lua",
+      3554,
+      29
+    ],
+    [
+      "lib/DirectorLaserIntent617.lua",
+      12857,
+      29
+    ],
+    [
+      "00_START_HERE_DEV607_PASS1170.md",
+      1557,
+      29
+    ],
+    [
+      "00_START_HERE_DEV607_PASS1172.md",
+      1151,
+      29
+    ],
+    [
+      "00_START_HERE_DEV607_PASS1173.md",
+      1259,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/PocketDial.ttf",
+      4808,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/partner1.png",
+      593,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/partner2.png",
+      593,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/partner3.png",
+      612,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/partner4.png",
+      602,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/partner5.png",
+      566,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/partner6.png",
+      572,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/partner7.png",
+      592,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/partner8.png",
+      487,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/portrait.png",
+      10859,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/stage.png",
+      19474,
+      29
+    ],
+    [
+      "assets/ui/beatmaker/kanto/town.png",
+      5681,
+      29
+    ],
+    [
+      "lib/LightFxCueFinder1173.lua",
+      7038,
+      29
+    ],
+    [
+      "tests/browser21.lua",
+      3010,
+      29
+    ],
+    [
+      "tests/dev607_kanto_cues.lua",
+      5902,
+      29
+    ],
+    [
+      "tests/dev607_kanto_finder_ui.lua",
+      4902,
+      29
+    ],
+    [
+      "tests/dev607_kanto_rack.lua",
+      4959,
+      29
+    ],
+    [
+      "tests/dev607_kanto_span.lua",
+      564,
+      29
+    ],
+    [
+      "tests/freeze21.lua",
+      6491,
+      29
+    ],
+    [
+      "tests/history21.lua",
+      5153,
+      29
+    ],
+    [
+      "tests/player_guard.lua",
+      6243,
+      29
+    ],
+    [
+      "00_START_HERE_DEV607_PASS1174.md",
+      2173,
+      29
+    ],
+    [
+      "lib/DawPartners1174.lua",
+      14485,
+      29
+    ],
+    [
+      "tests/dev607_daw_partners1174.lua",
+      3665,
+      29
     ]
   ]
 }

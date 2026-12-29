@@ -19,6 +19,55 @@ local function permit(f)
  local own=f.executionOwnerIntensity;local movement=f.executionOwnerMovement
  return own~='manual' and own~='user' and own~='authored' and own~='safety' and movement~='manual' and movement~='user' and movement~='authored' and movement~='safety' and n(f.laserBusGate,0)>.001 and n(f.blackout,0)<.68 and n(f.lightingPreDropBlackout,0)<.82 and n(f.executionSafetyPriority,0)<100 and n(f.authoredCuePulse,0)<=.001 and f.executionPrepositionState~='dark_move'
 end
+-- Pass1170. Rebalance only the attenuated part of a steady, already
+-- moving world line. The source phrase sets the breathing room once.
+-- These are relative dimmer corrections, never an attack, shutter or cue.
+local function ramp618(v)
+ v=max(0,min(1,v));return v*v*(3-2*v)
+end
+local protect618={blackout=true,finale_blackout=true,fake_drop=true,transition=true,
+ breakdown=true,ambient_breakdown=true,outro=true,intro=true}
+local voice618={
+ ['Recall']=.86,['Pass the line']=.72,['Answer']=.68,['Complete the arc']=.67,
+ ['Reveal depth']=.88,['Float the line']=.84,['Protect the lead']=.64,
+ ['Frame the turn']=.54,['Carry the line']=.48,['Separate planes']=.64
+}
+function M.sight618(q,f,t,safety,blocked,laser)
+ if blocked or safety~='standard' or not q or not q.book or not q.key or not q.score or
+    q.t~=t or not finite(t) or q.amount~=1 or q.cue or q.followCue or q.withdrawal or
+    not f or not f.track or f.track.file~=q.book.path or not finite(f.time) or abs(f.time-t)>.08 or
+    f.decoderQualified577~=true or f.decoderAuthority576~='source' or f.directorSharedConductor~=true or
+    f.laserDirectorAuthority~=true or not permit(f) or not finite(laser) or laser<=0 then return end
+ if f.track.custom and (not q.book.import612 or not q.book.sha or q.book.sha~=(f.track.contentHash or f.track._streamIdentity)) then return end
+ if protect618[f.directorSharedStage] or protect618[f.lightingIntent] or f.manualFixtureLock or
+    f.authoredOwnsFixture or f.authoredOwnsMovement or f.directorSparseSolo617 or
+    f.manualBridgeDark504 or f.manualBridgeTransition504 or f.directorEventImpact804 or
+    n(f.transitionMix,0)>0 or n(f.blackout,0)>0 or n(f.lightingPreDropBlackout,0)>0 or
+    n(f.sourceImpactEnvelope486,0)>.001 or n(f.lightingDropRelease,0)>.001 or
+    n(f.directorFinalPermissionVeto827,0)>0 or n(f.laserFade486,1)<=0 then return end
+ local amount
+ local c=q.gentle607
+ if c then
+  if not c.gentle607 or not q.contour611 or not q.focuses or #q.focuses<1 or #q.focuses>3 or
+     not finite(c.start) or not finite(c.arrival) or not finite(c.finish) or
+     not (c.start<c.arrival and c.arrival<c.finish and t>c.start and t<c.finish) then return end
+  -- Let the convergence remain gentle. Open gradually across the change
+  -- of direction and finish before the next phrase. No hit at the apex.
+  amount=(.42+.40*ramp618((t-c.arrival+.85)/1.65))*ramp618((t-c.start)/1.35)*ramp618((c.finish-t)/1.10)
+ else
+  if not q.stroke610 or not q.intent617 or not q.gesture616 or not q.window618 or
+     n(q.score.confidence,0)<.55 then return end
+  amount=voice618[q.intent617]
+  if not amount and q.lead606 then amount=.48 end
+  if not amount then return end
+  amount=amount*q.window618
+ end
+ amount=amount*ramp618((f.laserBusGate-.30)/.22)
+ if amount<=0 then return end
+ q.scale618=min(1,laser,max(0,n(f.masterShowLevel,1)))
+ return amount
+end
+
 -- Pass1161. A down-fade for the already moving beam group. A generic
 -- arrangement change may precede the end of an authenticated release.
 -- Keep only the last authorized steady intensity. The producer frame,

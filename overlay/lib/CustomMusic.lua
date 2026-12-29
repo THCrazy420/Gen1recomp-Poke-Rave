@@ -781,15 +781,17 @@ local function beginMobileImport()
   -- leaving the row stuck on PICKER OPEN for the rest of the session. Android
   -- publishes a result/error and therefore stays on the normal consume path.
   if C._pendingImport then
-    local pendingData=stageRead(MOBILE_STAGE)
-    local pendingError=stageRead(PICK_ERROR)
-    if type(pendingData)=="string" or type(pendingError)=="string" then
+    -- A staged result belongs to the outstanding request, including an
+    -- oversize result. Only pollMobileImport may consume it.
+    if stageInfo(MOBILE_STAGE) or stageInfo(PICK_ERROR) then
       C._lastStatus="Finishing the previous music selection...";return false
     end
     C._pendingImport=false
   end
-  local existing=stageRead(MOBILE_STAGE)
-  if type(existing)=="string" and #existing>0 then
+  -- This is a shared mod inbox. Never open another picker over a pending
+  -- mod, even when size is unknown, zero, or beyond the music import limit.
+  -- The ownership check needs only metadata, never a complete file read.
+  if stageInfo(MOBILE_STAGE) then
     C._lastStatus="A pending mod-import file is already waiting in the Recomp inbox. Finish or clear that import before adding Player Music.";return false
   end
   local R=engine("src.import.RomImporter")
@@ -1044,6 +1046,8 @@ end
 
 function C.unlinkFolder()
   local linked=C.linkedTracks();local token=linked[1] and linked[1].folderToken
+  -- Empty folders have no row to carry the provider's revocation token.
+  if #linked==0 then token=trim(cacheRead(C.LINK_SOURCE)):match("^token:(.+)$") end
   local M=mediaFolders();local forget=M and (M.forget or M.unlink or M.revoke)
   if token and type(forget)=="function" then pcall(forget,M,token) end
   local meta=parseLinkMeta(cacheRead(C.LINK_META));deleteShardSet(meta)

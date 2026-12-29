@@ -61,6 +61,260 @@ local plots={
  underground={'narrow aisle',slit,0,.24,.13,.30},
  chaos={'countermarch',counter,.12,0,.23,.14}
 }
+-- Pass1168. A Director keeps one world composition for a whole source scene.
+-- The seven new columns stage opening, weight, flow, space, dialogue, return
+-- and answer. Only the field equation runs per receiver. Each field is a
+-- bounded attenuation stencil. A dark region reveals the existing light as
+-- the stencil passes. Both cloud layers retain their independent controls.
+local function arc(x,z)
+ local a,b=mirror(x),mirror(z)
+ return a*a+b*b
+end
+local function union(a,b)return a+b-a*b end
+local function handoff(u,a,b)
+ local t=smooth((u-.24)/.52)
+ return a+(b-a)*t
+end
+
+-- Per-scene timing in fractions of the occupied span. Slow cloud shading
+-- never receives per-voice phases or raw transient amplitude.
+local function sky(u,mode)
+ if mode==2 then return smooth(u/.44)*smooth((1-u)/.64) end
+ if mode==3 then return 1-front(.68*u) end
+ if mode==4 then return 4*u*(1-u) end
+ if mode==5 then return smooth(u/.72) end
+ if mode==6 then return .36*(1-front(u))+.64*smooth((u-.20)/.53) end
+ if mode==7 then return 1-front(u*(.72+.28*u)) end
+ if mode==8 then return smooth(u/.33)*smooth((1-u)/.42) end
+ return 1-front(.82*u)
+end
+
+-- name, continuous field (x,z,source phase,site bank,background), then
+-- floor, surface, haze and sky delays. No per-song table of canned shows.
+local repertoire={
+ headliner={
+  plots.headliner,
+  {'arch reveal',function(x,z,u)
+    local w=mirror(x)
+    return front(z+2.6*w*w-u)
+   end,0,.06,.13,.19},
+  {'stadium bowl',function(x,z,u)
+    local a=front(1.5*arc(x,z)-u)
+    return a*(.50+.50*front(x+z))
+   end,.04,0,.16,.24},
+  {'banner lift',function(x,z,u)
+    return front(z-u+.28*front(x-.35*u))
+   end,.12,.06,0,.14},
+  {'runway lights',function(x,z,u)
+    return front(z-.68*u)*front(1.8*mirror(x)-.43)
+   end,.08,0,.23,.16},
+  {'balcony relay',function(x,z,u)
+    return handoff(u,front(x-u)*front(z),front(x+u)*(1-front(z)))
+   end,0,.15,.24,.07},
+  {'grand arcade',function(x,z,u)
+    local h=front(x)
+    return union(h*front(z-.77*u),(.9-.6*h)*front(z+.77*u))
+   end,.18,.10,.05,0},
+  {'crown steps',function(x,z,u)
+    local d=max(mirror(x),mirror(z))
+    return front(1.8*d-.82*u-.16*front(x+z))
+   end,.04,0,.20,.11}
+ },
+ laser_architect={
+  plots.laser_architect,
+  {'box iris',function(x,z,u)
+    return front(2*max(mirror(x),mirror(z))-u)
+   end,.11,0,.17,.23},
+  {'lock pins',function(x,z,u)
+    return front(x+u)*front(z+.21*u)
+   end,0,.12,.21,.26},
+  {'rail braid',function(x,z,u)
+    return .5*front(x+z-u+.27*front(x-z))+.5*front(x+z+u-.27*front(x-z))
+   end,.08,.16,0,.22},
+  {'negative grid',function(x,z,u)
+    return (1-front(x-.42*u))*(1-front(z+.37*u))
+   end,.26,.13,.06,0},
+  {'axis exchange',function(x,z,u)
+    return handoff(u,front(1.6*x-u),front(1.6*z+u))
+   end,.14,0,.21,.08},
+  {'vault seams',function(x,z,u)
+    return front(2*min(mirror(x+z),mirror(z-x))+.81*u)
+   end,.09,.03,.13,0},
+  {'corner folds',function(x,z,u)
+    local a,b=mirror(x-.32*u),mirror(z+.35*u)
+    return front(abs(a-b)*1.82-.36*u)
+   end,0,.16,.08,.22}
+ },
+ cinematic={
+  plots.cinematic,
+  {'rising sun',function(x,z,u)
+    return smooth((u-.6*arc(x,z)-.1)*1.85)*front(.64*z+.12)
+   end,.26,.15,.07,0},
+  {'far thunder',function(x,z,u)
+    local a=front(.55*z-u)
+    return a*a*(.66+.34*front(.8*x+.28*z))
+   end,.19,.13,0,.06},
+  {'river light',function(x,z,u)
+    return front(.76*x-.61*u+.31*front(.85*z-.22*u))
+   end,.13,.06,0,.17},
+  {'moonlit path',function(x,z,u)
+    return front(.54*z-.27*u)*(1-front(x+.18*z))
+   end,.25,.11,.17,0},
+  {'depth dissolve',function(x,z,u)
+    local a=front(.75*z)
+    return handoff(u,a*front(.66*x-u),1-a)
+   end,.15,0,.07,.24},
+  {'afterimage',function(x,z,u)
+    local a=front(z-.16*x-.74*u)
+    return .74*a+.26*front(z+.16*x-.74*u+.26)
+   end,.24,.17,.06,0},
+  {'horizon split',function(x,z,u)
+    return front(1.65*mirror(z)+.14*front(x)-u)
+   end,.20,.10,0,.12}
+ },
+ bass_destroyer={
+  plots.bass_destroyer,
+  {'impact ring',function(x,z,u)
+    local a=front(1.88*arc(x,z)-u)
+    return a*a
+   end,0,.16,.05,.20},
+  {'twin pistons',function(x,z,u)
+    local a=front(1.4*x)
+    return a*front(z-u)+(1-a)*front(z+u)
+   end,0,.09,.16,.24},
+  {'low tide',function(x,z,u)
+    return front(1.73*mirror(z-.27*u)+.35*x+.57*u)
+   end,.06,.19,0,.21},
+  {'hollow centre',function(x,z,u)
+    return smooth(3.4*arc(x,z))*front(.52*x-.76*z-.5*u)
+   end,.10,0,.15,.22},
+  {'kick answer',function(x,z,u,b)
+    local delay=(b==2 or b==3) and .23 or 0
+    local a=front(z+x*.35-u+delay)
+    return a*a*(.46+.54*front(x-z+delay))
+   end,0,.18,.07,.25},
+  {'chevron wall',function(x,z,u)
+    return front(mirror(x+z)+mirror(x-z)-u)
+   end,.05,.11,0,.18},
+  {'back pressure',function(x,z,u)
+    local a=front(x-z-.72*u)
+    return a*(1-front(z+.54*u))
+   end,0,.08,.16,.14}
+ },
+ trance_dream={
+  plots.trance_dream,
+  {'halo drift',function(x,z,u)
+    return front(1.5*arc(x-.23*u,z+.12*u)-.55*u)
+   end,.24,.12,.04,0},
+  {'tidal braid',function(x,z,u)
+    return front(.53*z+1.1*mirror(x-u)+.24*u)
+   end,.08,.20,0,.14},
+  {'silk stream',function(x,z,u)
+    return front(.62*z+.4*front(.7*x-.45*u)-.45*u)
+   end,.22,.13,0,.06},
+  {'mist islands',function(x,z,u)
+    return front(.64*x-.24*u)*front(.74*z-.28*u)
+   end,.25,.16,.09,0},
+  {'echoing arcs',function(x,z,u)
+    return handoff(u,front(1.7*arc(x,z)-.62*u),front(1.7*arc(x+.5,z+.5)-.62*u))
+   end,.20,.08,.12,0},
+  {'twin aurora',function(x,z,u)
+    return union(front(z+.21*front(x)-.71*u),front(z-.25*front(x)+.71*u))
+   end,.19,.10,0,.04},
+  {'woven pools',function(x,z,u)
+    return .5*front(.83*(x+z)-u)*front(z)+.5*front(.83*(x-z)+u)*front(x)
+   end,.21,.06,.13,0}
+ },
+ underground={
+  plots.underground,
+  {'door recess',function(x,z,u)
+    return front(.78*x-.43*u)*smooth(2.6*mirror(z))
+   end,0,.14,.24,.18},
+  {'track joints',function(x,z,u)
+    local rail=front(x+z-u)
+    return rail*rail*front(x-z)
+   end,0,.19,.07,.28},
+  {'slow channel',function(x,z,u)
+    local a=front(z+.29*x-.57*u)
+    return a*a*front(x+.20*u)
+   end,.05,.16,0,.24},
+  {'unlit line',function(x,z,u)
+    return (1-front(.72*x+.65*z))*(.38+.62*front(.52*z-.31*u))
+   end,.12,.04,.18,0},
+  {'side rooms',function(x,z,u)
+    local a=front(.75*x)
+    return a*front(z-u)+(1-a)*front(z-u+.39)
+   end,.13,0,.08,.25},
+  {'edge return',function(x,z,u)
+    local a=front(1.6*mirror(x)+.34*z+.66*u)
+    return a*a*(1-front(z))
+   end,0,.11,.17,.24},
+  {'blind corner',function(x,z,u)
+    return min(front(x-.46*u),front(z+x*.30+.38*u))
+   end,.08,.17,0,.22}
+ },
+ chaos={
+  plots.chaos,
+  {'broken fan',function(x,z,u)
+    return front(.45*z+1.5*mirror(x-z*.37)-.81*u+.16*front(z))
+   end,.13,0,.18,.06},
+  {'tilted blocks',function(x,z,u)
+    return front(1.8*max(mirror(x+z*.28),mirror(z-x*.31))-u)
+   end,0,.19,.07,.13},
+  {'liquid prism',function(x,z,u)
+    local a=front(z+.25*x-u)
+    return front(x-.31*z+.41*a+.34*u)
+   end,.20,.11,0,.05},
+  {'missing cells',function(x,z,u)
+    return (1-front(x+z+.27*u)*front(z-x-.32*u))*front(x+.13*u)
+   end,.20,.07,.12,0},
+  {'odd partners',function(x,z,u,b)
+    local right=(b==2 or b==4)
+    return handoff(u,front(z-.62*u+(right and .35 or 0)),front(x+.65*u+(right and 0 or .35)))
+   end,.12,0,.22,.10},
+  {'folded stars',function(x,z,u)
+    return front(.89*max(mirror(x),mirror(z))+1.16*min(mirror(x+z),mirror(x-z))-.88*u)
+   end,.09,.15,.05,0},
+  {'cross current',function(x,z,u)
+    local a,b=front(x+.46*z-u),front(z-.51*x+u)
+    return a*(1-b)+(1-a)*b
+   end,0,.11,.18,.08}
+ }
+}
+
+-- Reuse only committed observations. A reprise keeps the same origin and
+-- mirrored bank axis while changing its scale of response. A seek, fluctuating
+-- spectrum, different FPS or temporarily muted bank cannot change the choice.
+local function choose(plot,scene,book)
+ local c,i=scene.craft,scene.index
+ if not c or not i then return plot end
+ local score=repertoire[book.director]
+ local phrase=book.import612 and book.import612.phrases[i]
+ local energy,contrast=unit(scene.energy),unit(c.contrast)
+ local contrastChange=c.dialogue or contrast>.145 or (phrase and phrase.pressure>.59)
+ local pressure=phrase and phrase.drive>phrase.air or not phrase and
+    (c.lead=='floor' or scene.gesture=='pressure' or energy>.78)
+ local space=energy<.47 or scene.gesture=='still'
+ local part=(i-1)%4
+ if scene.action=='open' then return score[2] end
+ if scene.action=='reprise' then
+  -- Extended repeats alternate statement, variation, recall and answer
+  -- on the existing scene grid. Short and long callbacks swap their order.
+  if part==3 then return score[8] end
+  if part==1 then return score[space and 5 or contrastChange and 6 or pressure and 3 or 4] end
+  local far=scene.recursFrom and i-scene.recursFrom>=8
+  return score[(part==0)==far and 7 or 1]
+ end
+ -- A long pocket of stillness once repeated one stencil indefinitely.
+ -- Keep the first two scenes sparse, let a softer wave answer in the
+ -- third, then return to the identifying figure on the fourth.
+ if space then return score[part==2 and 4 or part==3 and 1 or 5] end
+ if contrastChange then return score[6] end
+ if (phrase and phrase.reply<0) or (not phrase and unit(scene.novelty)>.27) then return score[8] end
+ if part==3 and c.lead~='environment' then return plot end
+ if pressure and (part~=2 or energy>.78) then return score[3] end
+ return score[4]
+end
 local vetoFields={'manualDimmerLock','manualFixtureDimmerLock','userEventOverride','authoredOwnsBrightness',
  'authoredOwnsPalette','battleShowSuppressLasers','transitionChoreography','djTransition',
  'manualBridgeDark504','manualBridgeTransition504','directorPublishedCueOwns485','directorSparseSolo617',
@@ -108,6 +362,7 @@ function M.prepare(s,get)
  local f=s.directorProduction488
  local plot,scene=allowed(s,f,get)
  if not plot then return end
+ plot=choose(plot,scene,f.eventScore499)
  local u=(f.time-scene.start)/(scene.finish-scene.start)
  local envelope=smooth((1-u)/.21)
  local weight=min(unit(f.story),unit((tonumber(get('raveMusicalStorytelling'))or 0)/100))*envelope
@@ -142,7 +397,7 @@ function M.prepare(s,get)
  if Craft.creativeDomain530(s,'cloud',get) then
   local attack,phase=timing(u,plot[6])
   -- A single, gradual illumination answer shared by both cloud layers.
-  s.bankCloud12=weight*attack*(.091+.014*float)*(1-front(phase*.82))
+  s.bankCloud12=weight*attack*(.091+.014*float)*sky(phase,plot.column)
  end
  if s.bankFloor12+s.bankEnvironment12+s.bankFog12+s.bankCloud12<=0 then return end
  s.bankScore12=plot
@@ -180,5 +435,7 @@ function M.sample(s,kind,x,z,bank,gain)
  local shade=p[2](x*s.bankAxis12/272+space,z/272+space*.5,u,bank,kind~='floor')
  return max(.52,gain*(1-depth*shade))
 end
-for _,p in pairs(plots) do p.name=p[1];p.sample=M.sample end
+for _,row in pairs(repertoire) do
+ for col,p in ipairs(row) do p.name=p[1];p.sample=M.sample;p.column=col end
+end
 return M

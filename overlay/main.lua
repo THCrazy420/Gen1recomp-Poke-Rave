@@ -1195,7 +1195,7 @@ mod.content.render_pipelines:register("rave_fx",{
   end,
 })
 
-local publicExports={ version="2.0.54-dev.607-pass1167-imports-private.15", spectrumBands=32, spectrumRate=50, raveNpcVersion=RaveNPCs.VERSION, raveNpcState=RaveNPCs._state, worldTourVersion=WorldTour.VERSION, voxelDiagnostics=VoxelAtmos.diagnostics, worldTourState=WorldTour.describe, worldTourEvents=WorldTour.visibleEvents, worldTourRenderedEvents=WorldTour.visibleRenderedWorldEvents, worldTourFixtureAudit=WorldTour.fixtureAudit, directorProductionReview488=WorldTour.directorProductionReview488, tracks=RaveMusic.TRACKS, festival50=RaveMusic.TRACKS, original30=RaveMusic.ORIGINAL30, classic30=RaveMusic.ORIGINAL30, classic50=RaveMusic.ORIGINAL30,
+local publicExports={ version="4.1.0", spectrumBands=32, spectrumRate=50, raveNpcVersion=RaveNPCs.VERSION, raveNpcState=RaveNPCs._state, worldTourVersion=WorldTour.VERSION, voxelDiagnostics=VoxelAtmos.diagnostics, worldTourState=WorldTour.describe, worldTourEvents=WorldTour.visibleEvents, worldTourRenderedEvents=WorldTour.visibleRenderedWorldEvents, worldTourFixtureAudit=WorldTour.fixtureAudit, directorProductionReview488=WorldTour.directorProductionReview488, tracks=RaveMusic.TRACKS, festival50=RaveMusic.TRACKS, original30=RaveMusic.ORIGINAL30, classic30=RaveMusic.ORIGINAL30, classic50=RaveMusic.ORIGINAL30,
   musicState=RaveMusic.describe, previousSong=RaveMusic.previous, pauseResume=RaveMusic.togglePause, nextSong=RaveMusic.next,
   toggleShuffle=RaveMusic.toggleShuffle, shuffleEnabled=RaveMusic.isShuffleEnabled, toggleRepeat=RaveMusic.toggleRepeat, repeatEnabled=RaveMusic.isRepeatEnabled,
   playbackWide=PlaybackOverlay.isWide, currentSongLabel=RaveMusic.currentLabel, resetSettingsCategory=resetSettingsCategory }

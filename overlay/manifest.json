@@ -1,7 +1,7 @@
 {
   "id": "rave_fx",
   "name": "Poke Rave",
-  "version": "2.0.54-dev.607-pass1167-imports-private.15",
+  "version": "4.1.0",
   "github": "THCrazy420/Gen1recomp-Poke-Rave",
   "api": 2,
   "games": [
@@ -36,5 +36,5 @@
     "engine_internals",
     "filesystem"
   ],
-  "description": "Private Director choreography, player-music analysis and extensible world-lighting candidate."
+  "description": "Music-driven shows, seven Directors and the Kanto edition of Poke DAW."
 }

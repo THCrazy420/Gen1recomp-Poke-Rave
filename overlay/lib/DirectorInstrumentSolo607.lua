@@ -25,6 +25,32 @@ local function clearance(list,t,d,after)
  end
  return d
 end
+-- Each director has two answers to a held line and two to a run. The
+-- contour travels through three written offsets in the established lead
+-- plane. Select once for the entire line, never at a beat boundary.
+local takes={
+ headliner={{'high banner',-8,0,0,10,9,5},{'torch lift',1,-4,6,8,-4,10},{'centre parade',-9,-3,6,5,8,0},{'encore turn',7,4,2,9,-10,1}},
+ laser_architect={{'open elbow',-6,6,8,6,8,-5},{'sliding plane',8,-6,0,1,-7,8},{'box diagonal',-6,-6,-5,7,9,8},{'mirror joint',8,8,-8,0,7,-5}},
+ cinematic={{'moonrise',-2,-6,0,8,4,11},{'long dissolve',-7,8,0,6,8,-2},{'valley pan',-9,6,-2,-4,8,2},{'backlight arc',6,-1,-3,9,-8,4}},
+ bass_destroyer={{'low skid',-8,-3,-4,-8,8,-4},{'slow piston',0,-9,5,4,0,-7},{'kick hook',-7,3,7,-7,4,4},{'floor cut',7,-6,-8,-5,-3,6}},
+ trance_dream={{'open petal',-6,3,5,10,7,5},{'rising silk',7,-4,-6,3,2,10},{'dual current',-8,6,-2,-3,8,7},{'return tide',9,1,-2,9,-7,-2}},
+ underground={{'low pocket',-3,-3,0,-5,5,-2},{'upper slot',4,3,0,5,-3,1},{'one side',-4,4,-5,-2,2,-3},{'late switch',5,-4,4,-2,-5,3}},
+ chaos={{'tilt relay',7,-6,-7,3,-2,9},{'off axis',-8,2,6,7,4,-6},{'reverse cut',-8,8,9,-5,-3,-6},{'fracture line',7,4,-7,-7,-6,8}}}
+local function counterline(d,e,index,u,x,y,trust)
+ local lane=takes[d]
+ if not lane or trust<.07 then return x,y end
+ local reg=e.register or 2
+ local id=(e.kind=='sustain' and 0 or 2)+1+(index+reg+floor((e.finish-e.start)*.5))%2
+ local v=lane[id]
+ local j=u<.5 and 2 or 4
+ local w=ease(2*u-(j==4 and 1 or 0))
+ local pan=v[j]+(v[j+2]-v[j])*w
+ local rise=v[j+1]+(v[j+3]-v[j+1])*w
+ -- A bounded blend leaves the soloist's original gesture audible in motion.
+ local m=trust*.42
+ return x+m*(.015*pan-x),y+m*(.013*rise-y),v[1]
+end
+
 function M.at(book,t,focal)
  if type(book)~='table' or type(t)~='number' or t~=t or t<0 then return end
  if not book.import612 and not atlas then atlas=V.require('DirectorSoloAtlas607').tracks end
@@ -97,7 +123,9 @@ function M.at(book,t,focal)
    -- inside the original solo envelope even for a high sustain.
    if y>.175 then y=.190-.000225/(y-.160)
    elseif y<-.175 then y=-.190+.000225/(-y-.160) end
-   return e,x,y,weight,clearance,response*clearance
+   local name
+   x,y,name=counterline(d,e,i,arc,x,y,trust)
+   return e,x,y,weight,clearance,response*clearance,name
   end
  end
 end

@@ -3,6 +3,7 @@
 local V=...
 local atlas=V.require('DirectorReturns607').tracks
 local M={}
+local Exits=V.require('DirectorExits616')
 local abs,min,max=math.abs,math.min,math.max
 -- Pick once per phrase. Gentle returns use the first three movements, and
 -- hard lifts use the last three. Deliberate overlap gives shared motifs.
@@ -114,6 +115,8 @@ local function design(book,c,soft,prev,older,rows,history)
  end
  c.figure607=pool[offset+pick]
  c.move607=moves[c.figure607]
+ c.profile608=cfg[spacious and 1 or 2]
+ Exits.select(c,book,pick,spacious,prev,older,a,d,h)
  -- Invert the answering rank on the second, fourth, ... statement
  -- of the same figure. The stored cue list is our memory, even on a seek.
  local echo=false
@@ -122,7 +125,6 @@ local function design(book,c,soft,prev,older,rows,history)
   if prior.figure607==c.figure607 then echo=not echo end
  end
  c.echo608=echo or nil
- c.profile608=cfg[spacious and 1 or 2]
  -- Keep the opening duration fixed, put the answer between pulses, and
  -- reserve the cadence. Independent of frame interval and time of entry.
  local rush=.36*(pulse-.5)+.28*(flux-.5)+.32*rising
@@ -218,7 +220,9 @@ function M.answer(c,rank,t,turn,lift,high)
  local side=r%2==0 and 1 or -1;local group=r<2 and 1 or -1
  local p=4*u*(1-u);local rise=2*u-1
  local pan,y=0,0
- if f=='terraces' then pan=group*p;y=(r-1.5)*.5*p
+ if c.exit616 then
+  pan,y=Exits.lean(c.exit616,r,u);pan=pan*p;y=y*p
+ elseif f=='terraces' then pan=group*p;y=(r-1.5)*.5*p
  elseif f=='wings' then pan=side*p;y=rise*p
  elseif f=='canopy' then pan=side*p*.5;y=p*(group==1 and 1 or .45)
  elseif f=='split' then pan=group*p;y=-side*p*.5
@@ -247,6 +251,7 @@ function M.reply(c,beat,start)
  return 3,b,8
 end
 function M.frame(c,rank,preferred,jy)
+ if c.exit616 then return Exits.frame(c,rank,preferred,jy) end
  local g=exits[c.figure607];if not g then return preferred,jy end
  local i=rank%4
  local side=i%2==0 and -1 or 1

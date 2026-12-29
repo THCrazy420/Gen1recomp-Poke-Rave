@@ -367,10 +367,16 @@ end
 -- invisible raised collision slab over one of the other three rendered tiles.
 -- Lasers use this exact 8x8 TileShape answer so their endpoint lands on the
 -- surface the player can actually see.
-function F.visualSurfaceAt(x,z,out)
+local column618,standardSurface618={},nil
+function F.visualSurfaceAt(x,z,out,mode618)
   x,z=tonumber(x) or 0,tonumber(z) or 0; out=out or {}
   local c,r,cx,cz=rawAt(x,z)
-  if not c or not r then return F.surfaceAt(x,z,out) end
+  if not c or not r then
+    -- Only this exact world lookup can certify a missing region. No tile
+    -- reader, renderer or custom surface provider may be skipped.
+    if not r and mode618==column618 and F.surfaceAt==standardSurface618 then return nil,true end
+    return F.surfaceAt(x,z,out)
+  end
   local lx,lz=x-r.ox,z-r.oz
   local tx,tz=math.floor(lx/SUBTILE),math.floor(lz/SUBTILE)
   local tile=nil
@@ -388,6 +394,12 @@ function F.visualSurfaceAt(x,z,out)
   -- TileShape.at) is the only valid optical obstruction. No "invisible box".
   local class,art,noOpticalSurface,water,canopy,roof=material601(shape,c)
   if noOpticalSurface then
+    if mode618==column618 then
+      out.valid=false
+      out.minX=r.ox+tx*SUBTILE;out.maxX=out.minX+SUBTILE
+      out.minZ=r.oz+tz*SUBTILE;out.maxZ=out.minZ+SUBTILE
+      return out
+    end
     out.valid=false;out.class="unrendered";out.water=false;out.solid=false;out.canopy=false;out.roof=false
     out.groundY=0;out.shapeHeight=0;out.projectableFacade=false;out.renderArt=art
     -- A non-rendered tile owns bounds, but no material or previous hit.
@@ -405,7 +417,7 @@ function F.visualSurfaceAt(x,z,out)
   end
   local h=tonumber(shape.h)
   local solid=(not water) and (not canopy) and (SOLID[class] or roof or (h and h>1.5)) or false
-  local gy
+  local gy,rayTread
   if art=="stair" and h then
     -- Structures.lua renders four real treads across the full 16px cell. Match
     -- those tread planes exactly instead of using the stair class's tall end.
@@ -416,12 +428,33 @@ function F.visualSurfaceAt(x,z,out)
     -- Use the same half-open tread interval for either orientation. The
     -- old subtractive epsilon shifted west-facing risers off their bounds.
     local tread=math.max(0,math.min(steps-1,math.floor(cellX/run)))
+    rayTread=tread
     local i=east and tread or (steps-1-tread)
     gy=(down and -1 or 1)*(i+1)*rise
   elseif h~=nil then
     gy=h
   else
     gy=tonumber(c.groundY) or 0
+  end
+
+  -- The centerline tracer reads only bounds, top and contact material.
+  -- Preserve live TileShape.at, height and half-open stair treads. Avoid
+  -- writing projection, art, cell and tile descriptors at every crossing.
+  if mode618==column618 then
+    if rayTread then
+      local run=TILE/4
+      out.minX=r.ox+cx*TILE+rayTread*run;out.maxX=out.minX+run
+    else
+      out.minX=r.ox+tx*SUBTILE;out.maxX=out.minX+SUBTILE
+    end
+    out.minZ=r.oz+tz*SUBTILE;out.maxZ=out.minZ+SUBTILE
+    out.valid=true;out.water=water;out.groundY=gy
+    if water then out.class="water";out.reflectivity=.82;out.roughness=.18
+    elseif canopy then out.class="canopy";out.reflectivity=.26;out.roughness=.88
+    elseif roof then out.class="roof";out.reflectivity=.58;out.roughness=.55
+    elseif solid then out.class="solid";out.reflectivity=.50;out.roughness=.64
+    else out.class=class;out.reflectivity=.40;out.roughness=.78 end
+    return out
   end
 
   -- Pass429: collision solidity is NOT proof of a full rendered wall. Gen2
@@ -478,6 +511,35 @@ function F.surfaceAt(x,z,out)
   elseif out.solid then out.reflectivity=.50;out.roughness=.64
   else out.reflectivity=.40;out.roughness=.78 end
   return out
+end
+
+-- Private traversal contract. A missing region returns nil,true. A bounded
+-- hidden tile returns valid=false with all four bounds. No public accessor
+-- uses the compact scratch layout, including any host-supplied override.
+standardSurface618=F.surfaceAt
+local standardVisual618=F.visualSurfaceAt
+function F.laserColumn618(_,x,z,out)
+  local visual=F.visualSurfaceAt
+  if visual==standardVisual618 and F.surfaceAt==standardSurface618 then return visual(x,z,out,column618) end
+  if type(visual)=="function" then return (visual(x,z,out)) end
+  if type(F.surfaceAt)=="function" then return (F.surfaceAt(x,z,out)) end
+end
+-- A ray may leave one observed map and return via a neighbour. Only
+-- retire the remaining tail when every region is disjoint on at least
+-- one axis. Use the same subtractions as regionAt, including neighbours.
+function F.outsideLaserTail618(x,z,ex,ez)
+  for i=1,regionCount do
+    local r=regions[i]
+    local x0,x1=x-r.ox,ex-r.ox
+    if not ((x0<0 and x1<0) or (x0>=r.w*TILE and x1>=r.w*TILE)) then
+      local z0,z1=z-r.oz,ez-r.oz
+      if not ((z0<0 and z1<0) or (z0>=r.h*TILE and z1>=r.h*TILE)) then return false end
+    end
+  end
+  return true
+end
+function F.outsideLaserWorld618(x,z)
+  return F.visualSurfaceAt==standardVisual618 and F.surfaceAt==standardSurface618 and not regionAt(x,z)
 end
 
 function F.waterAt(x,z) local c=rawAt(tonumber(x) or 0,tonumber(z) or 0); return c and c.water==true or false end

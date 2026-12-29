@@ -111,6 +111,25 @@ function B.sampler554(s,kind)
   return gain
  end
 end
+-- private.18: the floor and environment builders clear their own fixed
+-- scratch at the beginning of every synchronous build. Same base gains
+-- as sampler554, without allocating a table and closure per domain.
+-- Neither a festival nor a score reference is retained. Recompute the
+-- travelling front for every different site, including within one bank.
+function B.receiverLevel618(s,kind,x,z,scratch)
+ if scratch.last~=nil and x==scratch.x and z==scratch.z then return scratch.last end
+ local bank=B.bank(s,x,z)
+ local gain=scratch[bank]
+ if gain==nil then
+  local owner
+  gain,bank,owner=baseLevel464(s,kind,x,z)
+  scratch[bank],scratch.shared=gain,owner=='shared-director-support'
+ end
+ local plot=scratch.shared and s.bankScore12
+ if plot then gain=plot.sample(s,kind,x,z,bank,gain) end
+ scratch.x,scratch.z,scratch.last=x,z,gain
+ return gain
+end
 function B.cloudLight(s)
  -- Approved individual-cloud pigment, color governor and EQ shape untouched.
  -- Only the existing cloud-light response receives a small optical envelope.

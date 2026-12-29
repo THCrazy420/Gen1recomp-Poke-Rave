@@ -331,6 +331,7 @@ function M.register(plan,evidence,clock)
  Programme606.attach(book)
  Dynamics607.attach(book,plan)
  Form608.attach(book,plan)
+ if Phrasing610.attach then Phrasing610.attach(book,plan) end
  Programme606.link609(book)
  return true
 end
@@ -632,7 +633,7 @@ function M.prepare(f,t,get,pattern,map,mapId,rigX,rigZ,ground,serial,rigId,view,
     and get('raveFocalSpectacles')~='off' then
   gentle607=Dynamics607.at(b,t)
  end
- local ensemble,lead606,yaw606,lift606,solo607,clear608,reply608
+ local ensemble,lead606,yaw606,lift606,solo607,clear608,reply608,soloName616
  if not follow and not cue and not withdrawal and chapter and chapter.phase~='outro' and
     chapter.phase~='pre_finale' and chapter.phase~='pre_build' and
     type(eb.parts)=='table' and type(eb.roles)=='table' and type(eb.phrasing500)=='table' then
@@ -646,7 +647,7 @@ function M.prepare(f,t,get,pattern,map,mapId,rigX,rigZ,ground,serial,rigId,view,
    -- Long-form voice takes over only the existing lead. Blend the older
    -- line at both ends so the melodic handoff survives a seek or a restart.
    local pan,lift,blend
-   solo607,pan,lift,blend,clear608,reply608=Solo607.at(b,t,get('raveFocalSpectacles')~='off')
+   solo607,pan,lift,blend,clear608,reply608,soloName616=Solo607.at(b,t,get('raveFocalSpectacles')~='off')
    if solo607 then
     yaw606=mix(yaw606 or 0,pan,blend)
     lift606=mix(lift606 or 0,lift,blend)
@@ -713,7 +714,7 @@ function M.prepare(f,t,get,pattern,map,mapId,rigX,rigZ,ground,serial,rigId,view,
      and (phase=='groove' or phase=='reprise' or phase=='build') and chapter
      and chapter.phase~='pre_build' and chapter.phase~='pre_finale' and chapter.phase~='outro'
      and not f.directorMelodicCue528 and eb.path==b.path
- local q={clear608=clear608,reply608=reply608,gentle607=gentle607,travel606=travel606,phrasing606=phrasing606,solo607=solo607,lead606=lead606,yaw606=yaw606,lift606=lift606,score=s,motionScore=motionScore,book=b,stage=stage,t=t,cue=cue,followCue=follow,focuses=focuses,releaseView=releaseView,focusRight=focuses and focusLock and focusLock.right or nil,phase=phase,chapter=chapter,ensemble=ensemble,chapterPhase=chapter and chapter.phase or phase,withdrawal=withdrawal,key=key..':'..generation..':'..(movementCue and movementCue.id or withdrawal and 'withdraw:'..withdrawal.arrival or cue and cue.id or chapter and 'chapter:'..chapter.row.id..':'..chapter.phase..(gapScene and ':'..s.index or '') or 'scene:'..s.index),worldX=finite(ox) and ox or nil,worldZ=finite(oz) and oz or nil,amount=cap(level,0,1),extent=1+.12*cap((level-1)/4,0,1),map=tostring(mapId)}
+ local q={soloName616=soloName616,clear608=clear608,reply608=reply608,gentle607=gentle607,travel606=travel606,phrasing606=phrasing606,solo607=solo607,lead606=lead606,yaw606=yaw606,lift606=lift606,score=s,motionScore=motionScore,book=b,stage=stage,t=t,cue=cue,followCue=follow,focuses=focuses,releaseView=releaseView,focusRight=focuses and focusLock and focusLock.right or nil,phase=phase,chapter=chapter,ensemble=ensemble,chapterPhase=chapter and chapter.phase or phase,withdrawal=withdrawal,key=key..':'..generation..':'..(movementCue and movementCue.id or withdrawal and 'withdraw:'..withdrawal.arrival or cue and cue.id or chapter and 'chapter:'..chapter.row.id..':'..chapter.phase..(gapScene and ':'..s.index or '') or 'scene:'..s.index),worldX=finite(ox) and ox or nil,worldZ=finite(oz) and oz or nil,amount=cap(level,0,1),extent=1+.12*cap((level-1)/4,0,1),map=tostring(mapId)}
  if phrasing606 then Phrasing610.prepare(q,f) end
  if movementCue and not frame.blocked then M.score611(q,movementCue) end
  if legacy612 and (q.contour611 or q.solo607 or q.stroke610 or q.withdrawal or
@@ -829,6 +830,30 @@ local exitScratch608={}
 local function endpoint608(a)
  return {x=a.x,y=a.y,z=a.z,ang=a.ang,reach=a.reach,turn=a.turn,px=a.px,py=a.py,depth=a.depth}
 end
+-- Pass1169. Share grids and scorer, keeping exact candidate ordering,
+-- angular tests, reach and clipping. A candidate already has its turn.
+local signs569, signs570={-.83,-.60,-.36,-.12,.12,.36,.60,.83},{-.90,-.72,-.48,-.24,0,.24,.48,.72,.90}
+local depths569, depths570={55,86,122,168,220,272},{32,45,64,94,126,168,220,272}
+local heights569, heights570={-.19,.14,.45,.69},{-.48,-.19,.14,.45,.69,.79}
+local function choose617(candidates,nc,point,prev,goalAngle,goalLift,goalX)
+ local best,bestScore
+ for j=1,nc do local a=candidates[j]
+  if not point or not prev or a.turn*prev.turn>0 then
+   local yaw=prev and abs(angleDelta(a.ang,prev.ang)) or 0
+   local change=prev and (yaw+.005*abs(a.reach-prev.reach)+.018*abs(a.y-prev.y)) or 0
+   -- Prefer useful pan/lift travel over a parked view. Initial focus departure
+   -- retains a large angular change; replies share the same outward half-plane.
+   local score=abs(a.px-goalX)*.72+abs(a.py-goalLift)*.44
+      + (point and abs(a.turn-goalAngle)*.80 or
+         (prev and abs(angleDelta(a.ang,goalAngle))*.80 or 0))
+      + abs(a.depth-135)*.0015
+   if prev then score=score+max(0,.32-change)*2.6+max(0,yaw-1.02)*1.1
+   else score=score+(point and max(0,.92-abs(a.turn))*.65 or abs(a.turn)*.10) end
+   if not bestScore or score<bestScore then bestScore=score;best=a end
+  end
+ end
+ return best
+end
 function M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,baseTurn,baseX,baseY,baseZ,adaptive570)
  local v=q.releaseView;local st=q.stage
  if not v or not v.valid or not st or sy-ground<17 then return nil end
@@ -839,9 +864,9 @@ function M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,baseTurn,b
  local jd=((floor(seed/10201)%101)/100-.5)*10
  local base=point and atan2(point.z-sz,point.x-sx) or atan2(baseZ-sz,baseX-sx)
  local candidates,nc=exitScratch608,0
- local signs=adaptive570 and {-.90,-.72,-.48,-.24,0,.24,.48,.72,.90} or {-.83,-.60,-.36,-.12,.12,.36,.60,.83}
- local depths=adaptive570 and {32,45,64,94,126,168,220,272} or {55,86,122,168,220,272}
- local heights=adaptive570 and {-.48,-.19,.14,.45,.69,.79} or {-.19,.14,.45,.69}
+ local signs=adaptive570 and signs570 or signs569
+ local depths=adaptive570 and depths570 or depths569
+ local heights=adaptive570 and heights570 or heights569
  local px0,py0,pz0,plen
  if point then px0,py0,pz0=point.x-sx,point.y-sy,point.z-sz;plen=sqrt(px0*px0+py0*py0+pz0*pz0)end
  for _,depth0 in ipairs(depths)do
@@ -884,26 +909,7 @@ function M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,baseTurn,b
  if lane==1 or lane==3 then preferred=-preferred end
  preferred,jy=Dynamics607.frame(c,rank,preferred,jy)
  local aim=baseTurn or angleDelta(atan2(baseZ-sz,baseX-sx),base)
- local function choose(prev,goalAngle,goalLift,goalX,phase)
-  local best,bestScore
-  for j=1,nc do local a=candidates[j]
-   if not point or not prev or a.turn*prev.turn>0 then
-    local yaw=prev and abs(angleDelta(a.ang,prev.ang)) or 0
-    local change=prev and (yaw+.005*abs(a.reach-prev.reach)+.018*abs(a.y-prev.y)) or 0
-    -- Prefer useful pan/lift travel over a parked view. Initial focus departure
-    -- retains a large angular change; replies share the same outward half-plane.
-    local score=abs(a.px-goalX)*.72+abs(a.py-goalLift)*.44
-       + (point and abs(a.turn-goalAngle)*.80 or
-          (prev and abs(angleDelta(a.ang,goalAngle))*.80 or 0))
-       + abs(a.depth-135)*.0015
-    if prev then score=score+max(0,.32-change)*2.6+max(0,yaw-1.02)*1.1
-    else score=score+(point and max(0,.92-abs(a.turn))*.65 or abs(angleDelta(a.ang,base))*.10) end
-    if not bestScore or score<bestScore then bestScore=score;best=a end
-   end
-  end
-  return best
- end
- local first=choose(nil,aim,.15+jy,preferred,0);if not first then return nil end
+ local first=choose617(candidates,nc,point,nil,aim,.15+jy,preferred);if not first then return nil end
  local plan={endpoint608(first)};local prev=first
  local turnSign=point and (first.turn>=0 and 1 or -1) or 1
  local profile=c.profile608 or followProfiles[q.book.director]
@@ -916,7 +922,7 @@ function M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,baseTurn,b
   local lift=profile[i][2]*liftScale
   local targetAngle=point and turnSign*cap(abs(first.turn)+delta,.72,2.15) or first.ang+delta
   local targetX=cap(preferred+(i==2 and -.24 or .18)*panScale,-.88,.88)
-  local a=choose(prev,targetAngle,cap(.26+lift*1.7+jy,-.15,.74),targetX,i)
+  local a=choose617(candidates,nc,point,prev,targetAngle,cap(.26+lift*1.7+jy,-.15,.74),targetX)
   plan[#plan+1]=a and endpoint608(a) or plan[#plan];prev=plan[#plan]
  end
  return plan
@@ -1013,31 +1019,6 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
  local rank=(lane-(c and c.lead or motion.lead)+4)%4
  local cx,cz,rx,rz,regional=M.regionalFocus(q,sx,sz)
  local floorHead=not family and ((ix*17+iz*13+lane*7)%4)<2
- local u=smooth((t-s.start)/(s.finish-s.start))
- -- One gesture per phrase, not a cycle. Let true holds breathe; resolution
- -- contracts the same geometry rather than jumping to a different aim.
- local progress=s.action=='hold' and .45 or s.action=='thin' and .25 or s.action=='resolve' and (1-u) or smooth((u-.24)/.58)
- local width=cfg.width*q.extent
- if q.phase=='post_drop' then width=width*1.22 elseif q.phase=='rebuild' then width=width*(.8+.2*progress) end
- local ch=q.chapter
- local multiplier,height,sweep=1,1,0
- if ch and not c and not q.withdrawal then
-  multiplier,height,progress,sweep=Chapters.distributed(ch,q.book.director,rank,progress,s.action)
-  if s.fold604 and q.phase=='reprise' and ch.phase=='groove' and motion==s then
-   progress=reprise604(s.fold604,q.book.director,rank,progress)
-  end
-  -- Post-drop and rebuild already have a width treatment above; avoid double scaling.
-  if q.phase=='post_drop' or q.phase=='rebuild' then multiplier=1 end
- end
- if q.phrasing606 then progress=mix(progress,Programme606.rubato(s,q.book.director,rank,progress),q.travel606) end
- local x,z,y
- if motion.figure608 and not c and not q.withdrawal then
-  x,z,y=Form608.pose(motion,rank,progress,width*multiplier)
- else
-  x,z,y=pose(motion,motion.look,rank,progress,width*multiplier)
- end
- -- Sweep complete distributed formations instead of adding tiny oscillations.
- local cs,ss=cos(sweep),sin(sweep);x,z=x*cs-z*ss,x*ss+z*cs;y=y*height
  -- Separate stations by WORLD identity, even within the same musical lane.
  -- Normal looks aim across the map and away from the rig centre. Never
  -- funnel an entire lane to one of only four tiny world-space endpoints.
@@ -1047,23 +1028,53 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
  end
  local angle=(hash(ix..':'..iz,stationHash592)%8)*pi/4
  local jx,jz=cos(angle)*.22,sin(angle)*.22
- -- Interpret the admitted spectral role as a spatial gesture WITHIN the
- -- established chapter formation. Use the existing stable eight-bank map;
- -- never replace all heads with a single endpoint or invent instruments.
- if q.ensemble and not c and not q.withdrawal then
-  local bank=Performance.bank(ix,iz,lane)
-  x,z,y=Ensemble.gesture(q.book.director,rank,x,z,y,q.ensemble.banks[bank],motion.axis)
+ -- Each drop writes all three coordinates before the handover,
+ -- including for missed focal seats. The ordinary pose would be discarded.
+ local wantX,wantZ,wantY
+ if not (c and c.phase=='drop') then
+  local u=smooth((t-s.start)/(s.finish-s.start))
+  -- One gesture per phrase, not a cycle. Let true holds breathe; resolution
+  -- contracts the same geometry rather than jumping to a different aim.
+  local progress=s.action=='hold' and .45 or s.action=='thin' and .25 or s.action=='resolve' and (1-u) or smooth((u-.24)/.58)
+  local width=cfg.width*q.extent
+  if q.phase=='post_drop' then width=width*1.22 elseif q.phase=='rebuild' then width=width*(.8+.2*progress) end
+  local ch=q.chapter
+  local multiplier,height,sweep=1,1,0
+  if ch and not c and not q.withdrawal then
+   multiplier,height,progress,sweep=Chapters.distributed(ch,q.book.director,rank,progress,s.action)
+   if s.fold604 and q.phase=='reprise' and ch.phase=='groove' and motion==s then
+    progress=reprise604(s.fold604,q.book.director,rank,progress)
+   end
+   -- Post-drop and rebuild already have a width treatment above; avoid double scaling.
+   if q.phase=='post_drop' or q.phase=='rebuild' then multiplier=1 end
+  end
+  if q.phrasing606 then progress=mix(progress,Programme606.rubato(s,q.book.director,rank,progress),q.travel606) end
+  local x,z,y
+  if motion.figure608 and not c and not q.withdrawal then
+   x,z,y=Form608.pose(motion,rank,progress,width*multiplier)
+  else
+   x,z,y=pose(motion,motion.look,rank,progress,width*multiplier)
+  end
+  -- Sweep complete distributed formations instead of adding tiny oscillations.
+  local cs,ss=cos(sweep),sin(sweep);x,z=x*cs-z*ss,x*ss+z*cs;y=y*height
+  -- Interpret the admitted spectral role as a spatial gesture WITHIN the
+  -- established chapter formation. Use the existing stable eight-bank map;
+  -- never replace all heads with a single endpoint or invent instruments.
+  if q.ensemble and not c and not q.withdrawal then
+   local bank=Performance.bank(ix,iz,lane)
+   x,z,y=Ensemble.gesture(q.book.director,rank,x,z,y,q.ensemble.banks[bank],motion.axis)
+  end
+  if q.lead606 and rank==0 and not c and not q.withdrawal then
+   local ca,sa=cos(q.yaw606),sin(q.yaw606)
+   x,z,y=x*ca-z*sa,x*sa+z*ca,y+cap(q.lift606,min(0,.25-y),max(0,1.30-y))
+  end
+  -- The soloist keeps its bank. Separate the other three voices in depth
+  -- and return one measured answer through the existing physical motor.
+  if q.clear608 and rank~=0 and not c and not q.withdrawal then
+   x,z,y=Stage608.support(q,rank,x,z,y)
+  end
+  wantX,wantZ,wantY=cx+(x+jx)*rx,cz+(z+jz)*rz,st.y+cfg.high*y
  end
- if q.lead606 and rank==0 and not c and not q.withdrawal then
-  local ca,sa=cos(q.yaw606),sin(q.yaw606)
-  x,z,y=x*ca-z*sa,x*sa+z*ca,y+cap(q.lift606,min(0,.25-y),max(0,1.30-y))
- end
- -- The soloist keeps its bank. Separate the other three voices in depth
- -- and return one measured answer through the existing physical motor.
- if q.clear608 and rank~=0 and not c and not q.withdrawal then
-  x,z,y=Stage608.support(q,rank,x,z,y)
- end
- local wantX,wantZ,wantY=cx+(x+jx)*rx,cz+(z+jz)*rz,st.y+cfg.high*y
  local col=heads[ix];if not col then col={};heads[ix]=col end
  local p=col[iz]
  if p and p.gap604 then p.gap604=nil end
@@ -1154,10 +1165,12 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
     -- sweep rather than merely increasing length along the original ray.
     local vx,vz=point.x-sx,point.z-sz
     local len=sqrt(vx*vx+vz*vz);vx,vz=vx/len,vz/len
-    local side=(hash(tostring(ix)..':'..iz..':'..lane)%2==0) and -1 or 1
     local radius=min(305,max(125,len*1.12))
-    if not p.releaseSide569 then p.releaseSide569=M.releaseSide569(q.releaseView,q.book.director,c,rank,side,sx,sy,sz,point,radius,cap(st.y+cfg.high*d,ground+.5,sy-12)) end
-    side=p.releaseSide569
+    if not p.releaseSide569 then
+     local side=(hash(tostring(ix)..':'..iz..':'..lane)%2==0) and -1 or 1
+     p.releaseSide569=M.releaseSide569(q.releaseView,q.book.director,c,rank,side,sx,sy,sz,point,radius,cap(st.y+cfg.high*d,ground+.5,sy-12))
+    end
+    local side=p.releaseSide569
     local turn=Ensemble.focusRelease(q.book.director,c,rank,side)
     if dynamic607 then turn=Dynamics607.turn(c,rank,turn) end
     -- Never point back into the original convergence after opening.
@@ -1252,12 +1265,14 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
     local release=t>=c.arrival and 1-compression or 0
     local wind=smooth((t-c.start)/max(.01,c.arrival-c.start))
     local dx,dz=p.x-sx,p.z-sz
-    local side=(hash(tostring(ix)..':'..iz)%2==0) and -1 or 1
     local _,turn,lift=Chapters.sample589(c,t,rank)
     if turn and lift and q.amount==1 and dropSupport and p.start<=c.start+.18*(c.settle-c.start) then
      turn,lift=M.pickup605(c,rank,t,turn,lift)
     end
-    turn=turn or side*.18*wind
+    if not turn then
+     local side=(hash(tostring(ix)..':'..iz)%2==0) and -1 or 1
+     turn=side*.18*wind
+    end
     if dynamic607 and t<c.arrival then
      local when=t
      if shape and t>c.start and t<c.settle then

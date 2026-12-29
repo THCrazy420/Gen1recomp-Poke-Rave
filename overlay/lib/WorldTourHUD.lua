@@ -216,7 +216,7 @@ function H.listen12(viewport,r)
  local shape
  if q and q.stroke610 and q.book and q.t and q.book.path==s.track.file then
   local p=observation14(C,s,q)
-  if p then s=p;shape=q.stroke610 end
+  if p then s=p;shape=q.gesture616 or q.stroke610 end
  end
  -- Never display personal filenames. Use the same production frame.
  local track=live and C._raveFestivalScratch.track
@@ -225,13 +225,14 @@ function H.listen12(viewport,r)
  local personal=score and score.import612 and f.applied and not f.blocked and
   score.path==track.file and score.sha==(track.contentHash or track._streamIdentity)
  local treatment
- if personal and q and q.book and q.book.import612==score.import612 and q.t==f.time and
-    q.book.director==score.director and not C._raveFestivalScratch.directorSparseSolo617 then
+ if live and q and q.book and q.book.path==track.file and not C._raveFestivalScratch.directorSparseSolo617 and
+    ((personal and q.book.import612==score.import612 and q.t==f.time and q.book.director==score.director) or
+     (not track.custom and observation14(C,s,q))) then
   local c=q.cue or q.gentle607 or q.followCue
   if c and q.contour611 then
    treatment=(q.t<c.arrival and 'GATHER' or (c.gentle607 and 'SOFT' or 'RELEASE'))..' / '..c.figure607:upper()
   elseif q.withdrawal then treatment='WITHDRAW / '..q.withdrawal.delivery608:upper()
-  elseif q.solo607 then treatment='LEAD / '..q.solo607.kind:upper() end
+  elseif q.solo607 then treatment='LEAD / '..(q.soloName616 or q.solo607.kind):upper() end
  end
  local ok=live and (s.liveConfidence12 or 0)>0
  local status=not live and 'WAITING' or C._raveAnimationFrozen and 'HELD' or ok and 'LIVE' or 'SCORE'
@@ -248,7 +249,13 @@ function H.listen12(viewport,r)
   if v>0 then g.setColor(bar[3],bar[4],bar[5],1);g.rectangle('fill',sx,y+23,(col-4)*v,5) end
   text(bar[1],sx,y+30,.92,col-4,true,14)
  end
- text(treatment or shape and shape.name:upper() or (live and 'SCORED MOTION' or 'NO LIVE SOURCE'),x+8,y+48,1,width-16,true,15)
+ -- Only a current, validated movement may label its musical purpose.
+ local caption=shape and shape.name:upper()
+ if caption and q.intent617 and not treatment and width>=236 then
+  local purpose=q.intent617:upper()
+  if #purpose+#caption<=30 then caption=purpose..' / '..caption end
+ end
+ text(treatment or caption or (live and 'SCORED MOTION' or 'NO LIVE SOURCE'),x+8,y+48,1,width-16,true,15)
  text(bank and bank.name:upper() or (live and 'SCENE LIGHTING' or 'ANALYSIS IDLE'),x+8,y+66,.82,width-16,true,15)
  if prior and g.setFont and H._songFont507 then g.setFont(prior) end
  g.setColor(1,1,1,1)

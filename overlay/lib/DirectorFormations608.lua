@@ -1,6 +1,7 @@
 -- Pass1160. Ordinary automatic four-bank gestures. Compilation is upstream
 -- of the existing bank offsets, floor rules, world bounds and fixture motor.
 -- No cue timing, activation, shutter, luminance, view or transport authority.
+local V=...
 local M={}
 local cos,sin=math.cos,math.sin
 -- A row is start, control, finish in hundredths of local X, depth, height.
@@ -124,11 +125,13 @@ local function choose(r,s,style,last)
  if last and last.name==style[1].name and s.novelty>.065 and s.energy>=.32 then return style[3] end
  return style[1]
 end
+local Arrangements=V.require('DirectorArrangements616')
+local repertoire=Arrangements.build(path)
 function M.attach(book,plan)
  local style=library[book.director]
  if not style or (not book.import612 and (plan.source~='original_stereo_pcm' or plan.grid~='existing_grid')) or
     book.sha~=plan.identity or #book.sceneScores~=#plan.scenes then return false end
- local last
+ local last,prior
  for i,s in ipairs(plan.scenes)do
   local r=book.sceneScores[i]
   local root=s.recursFrom and book.sceneScores[s.recursFrom]
@@ -141,11 +144,13 @@ function M.attach(book,plan)
    if s.returnVariation496 or s.energy<root.energy or p==last then p=response(p) end
   else
    p=choose(r,s,style,last)
+   p=Arrangements.choose(repertoire[book.director],style,p,r,s,last,prior)
   end
   r.figure608=p.name
   r.curve608=p
   r.cos608=cos(r.axis)
   r.sin608=sin(r.axis)
+  prior=last and last.name
   last=p
  end
  return true
