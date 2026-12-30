@@ -1,0 +1,31 @@
+name: Package Poké Rave 4.1.0 for the Mod Index
+on:
+  push:
+    branches: [build/index-4.1.0-1]
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.repository == 'THCrazy420/Gen1recomp-Poke-Rave'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      REPO: THCrazy420/Gen1recomp-Poke-Rave
+      ASSET: rave_fx-4.1.0.zip
+      TAG: 4.1.0+index.1
+    steps:
+      - name: Repackage the pinned public installer
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$REPO/$GITHUB_SHA/package_index.py" -o package_index.py
+          echo "c21bbee5a5f48e541f76a1bb1961f3084d93da65600fe57763c700099f6ffc0d  package_index.py" | sha256sum -c -
+          curl -fsSL --retry 3 "https://github.com/$REPO/releases/download/4.1.0/$ASSET" -o source.zip
+          python3 package_index.py
+          echo "5593bac4417a0ff70af3e9c9bd3c8c531ad6e07f842f039127cabad23fa7727b  $ASSET" | sha256sum -c -
+      - name: Attach to the empty Mod Index draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/releases/503381754" | jq -e --arg tag "$TAG" '.draft and .tag_name == $tag and .target_commitish == "ad692e758351e04d43afd5d1377ae0677b61fba8" and (.assets | length == 0)'
+          gh release upload "$TAG" "$ASSET" --repo "$REPO"
