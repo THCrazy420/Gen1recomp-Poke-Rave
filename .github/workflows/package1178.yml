@@ -1,0 +1,44 @@
+name: Package Director Studio preview
+on:
+  push:
+    branches: ['package/4.2.0-dev.4-pass1178']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    if: github.repository == 'THCrazy420/Gen1recomp-Poke-Rave'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      REPO: THCrazy420/Gen1recomp-Poke-Rave
+      SOURCE: 08d8ebb3a1c725f3b3638b38f832ec6b7ea8c842
+      ASSET: rave_fx-4.2.0-dev.4.zip
+      EXPECTED: 3a663817d0c466734ddf3db115df28400f37c0f21a7cd6180325510b30771413
+    steps:
+      - name: Check the audited commit and the release documents
+        run: |
+          git init -q .
+          git fetch --quiet --depth=2 "https://github.com/$REPO.git" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          git diff --exit-code "$SOURCE" HEAD -- build.py overlay recovery
+          echo '3e8d26474d5b554a7239f2b2e7cbc771feb4d47e35030c91576a5e01bb8b0c33  release-assets/Checksums-1178.txt' | sha256sum -c -
+      - name: Reuse the verified unchanged assets from this repository's own stable installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 4.1.0 --repo "$REPO" --pattern rave_fx-4.1.0.zip
+          echo '497054fda966ab82e728c16e2dd0f929faab5210a20080563b971d37cb82529e  rave_fx-4.1.0.zip' | sha256sum -c -
+      - name: Rebuild the complete ZIP and verify all four files
+        run: |
+          python3 build.py rave_fx-4.1.0.zip "release-assets/$ASSET"
+          cd release-assets
+          echo "$EXPECTED  $ASSET" | sha256sum -c -
+          sha256sum -c Checksums-1178.txt
+      - name: Attach to the exact empty prerelease draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$REPO/releases/503463611" | jq -e --arg commit "$SOURCE" '.draft and .prerelease and .tag_name == "4.2.0-dev.4" and .target_commitish == $commit and (.assets | length == 0)'
+          cd release-assets
+          gh release upload 4.2.0-dev.4 --repo "$REPO" "$ASSET" Director-Scorebook-1178.html Optional-Stem-Tools-1178.zip Checksums-1178.txt
