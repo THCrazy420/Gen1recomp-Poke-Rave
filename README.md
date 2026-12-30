@@ -1,3 +1,9 @@
+# Director Studio preview · 4.2.0-dev.4
+
+**[Download the complete preview](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/download/4.2.0-dev.4/rave_fx-4.2.0-dev.4.zip)** · [Build and controls](BUILD.md) · [Stable version](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/tag/4.1.0)
+
+This mod uses bright moving lights and flashes. Review the warning and accessibility settings before playing. Physical device performance and full visual approval remain open.
+
 🎧✨ Poke Rave
 
 Turn Kanto and Johto into a fully reactive Pokémon rave.
