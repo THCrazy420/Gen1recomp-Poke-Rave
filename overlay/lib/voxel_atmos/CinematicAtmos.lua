@@ -3116,11 +3116,17 @@ local function appendMapSmallPuddles(verts, indices, q, map, ox, oz)
   return q
 end
 
+-- These meshes are created and owned here. Retire only detached buffers.
+function CinematicAtmos._retireWeatherMesh1179(mesh)
+  if mesh and mesh.release then V.safeCall(mesh.release,mesh) end
+end
+
 local function ensurePuddleMesh(map, neighbors)
   local key = puddleWorldKey(map, neighbors)
   -- GALE small puddles cycle in 2D Draw only (1s respawn). Skip static 3D mesh.
   local gale = (tostring(snowState.wxId or ""):upper() == "GALE")
   if gale then
+    CinematicAtmos._retireWeatherMesh1179(puddleMesh)
     puddleMesh, puddleMeshKey = nil, key .. "|gale-skip"
     return nil
   end
@@ -3132,6 +3138,7 @@ local function ensurePuddleMesh(map, neighbors)
     q = appendMapPuddles(verts, indices, q, nb.map, nb.ox or 0, nb.oy or 0)
   end
   if #verts == 0 then
+    CinematicAtmos._retireWeatherMesh1179(puddleMesh)
     puddleMesh, puddleMeshKey = nil, key
     return nil
   end
@@ -3139,6 +3146,7 @@ local function ensurePuddleMesh(map, neighbors)
   local ok, mesh = V.safeCall(love.graphics.newMesh, PUDDLE_FORMAT, verts, "triangles", "static")
   if not (ok and mesh) then return nil end
   V.safeCall(mesh.setVertexMap, mesh, indices)
+  if puddleMesh~=mesh then CinematicAtmos._retireWeatherMesh1179(puddleMesh) end
   puddleMesh, puddleMeshKey = mesh, key
   return puddleMesh
 end
@@ -3517,7 +3525,7 @@ local function buildMistVertices(Voxel3D, frame)
   local verts=CinematicAtmos._mistVerts or {}; CinematicAtmos._mistVerts=verts
   local rows=CinematicAtmos._mistRows or {}; CinematicAtmos._mistRows=rows
   local indices=CinematicAtmos._mistIndices or {}; CinematicAtmos._mistIndices=indices
-  local oldV=#verts; for i=#indices,1,-1 do indices[i]=nil end
+  local oldV=#verts
   local q,n = 0,0
   eachWeatherCell(Voxel3D, cell, radius, function(ix, iz)
     local h = hash2(ix, iz, 1)
@@ -3554,11 +3562,11 @@ local function buildMistVertices(Voxel3D, frame)
         row[8],row[9],row[10],row[11]=halfW,height,drift,rate
         verts[n]=row
       end
-      pushQuad(indices, q)
       q = q + 1
     end
   end)
   for i=n+1,oldV do verts[i]=nil end
+  CinematicAtmos._ensureQuadIndices(indices,q)
   return verts, indices
 end
 
@@ -3723,7 +3731,7 @@ local function buildRollVertices(Voxel3D, frame)
   local verts=CinematicAtmos._rollVerts or {}; CinematicAtmos._rollVerts=verts
   local rows=CinematicAtmos._rollRows or {}; CinematicAtmos._rollRows=rows
   local indices=CinematicAtmos._rollIndices or {}; CinematicAtmos._rollIndices=indices
-  local oldV=#verts; for i=#indices,1,-1 do indices[i]=nil end
+  local oldV=#verts
   local q,n=0,0
   eachWeatherCell(Voxel3D, cell, radius, function(ix, iz)
     local gate = hash2(ix, iz, 401)
@@ -3748,12 +3756,12 @@ local function buildRollVertices(Voxel3D, frame)
           row[8],row[9],row[10],row[11]=hw,hh,travel,rate
           verts[n]=row
         end
-        pushQuad(indices, q)
         q = q + 1
       end
     end
   end)
   for i=n+1,oldV do verts[i]=nil end
+  CinematicAtmos._ensureQuadIndices(indices,q)
   return verts, indices
 end
 
@@ -4182,8 +4190,7 @@ local function buildParticleVertices(Voxel3D, frame, clouds)
   local verts=CinematicAtmos._particleVerts
   local rows=CinematicAtmos._particleVertRows
   local indices=CinematicAtmos._particleIndices
-  for i=#verts,1,-1 do verts[i]=nil end
-  for i=#indices,1,-1 do indices[i]=nil end
+  local oldV=#verts
   local q,vcount=0,0
   local corners=CinematicAtmos._particleCorners
   eachWeatherCell(Voxel3D, cell, radius, function(ix, iz)
@@ -4230,7 +4237,6 @@ local function buildParticleVertices(Voxel3D, frame, clouds)
           row[8],row[9],row[10],row[11]=size,range,angle,rate
           verts[vcount]=row
         end
-        pushQuad(indices, q)
         q = q + 1
       end
     end
@@ -4360,11 +4366,12 @@ local function buildParticleVertices(Voxel3D, frame, clouds)
           row[8],row[9],row[10],row[11]=hw,hh,hueSeed,-rate
           verts[vcount]=row
         end
-        pushQuad(indices, q)
         q = q + 1
       end
     end
   end
+  for i=vcount+1,oldV do verts[i]=nil end
+  CinematicAtmos._ensureQuadIndices(indices,q)
   return verts, indices
 end
 
@@ -4893,7 +4900,7 @@ local function buildRayVertices(Voxel3D, frame, clouds)
   local verts=CinematicAtmos._rayVerts or {}; CinematicAtmos._rayVerts=verts
   local rows=CinematicAtmos._rayRows or {}; CinematicAtmos._rayRows=rows
   local indices=CinematicAtmos._rayIndices or {}; CinematicAtmos._rayIndices=indices
-  local oldV=#verts; for i=#indices,1,-1 do indices[i]=nil end
+  local oldV=#verts
   local q,n=0,0
   local function emit(x,y,z,u,v,phase,alpha)
     n=n+1; local row=rows[n]; if not row then row={0,0,0,0,0,0,0}; rows[n]=row end
@@ -4940,7 +4947,6 @@ local function buildRayVertices(Voxel3D, frame, clouds)
         emit(cx + px * hw,groundY,cz + pz * hw, 1,0,phase,alpha)
         emit(tx + px * hw,groundY + height,tz + pz * hw, 1,1,phase,alpha)
         emit(tx - px * hw,groundY + height,tz - pz * hw,-1,1,phase,alpha)
-        pushQuad(indices, q)
         q = q + 1
 
         -- A second, narrower slice through the same shaft prevents a ribbon
@@ -4956,12 +4962,12 @@ local function buildRayVertices(Voxel3D, frame, clouds)
           emit(cx + rx * hw2,groundY,cz + rz * hw2, 1,0,phase + 1.7,a2)
           emit(tx + rx * hw2,groundY + height,tz + rz * hw2, 1,1,phase + 1.7,a2)
           emit(tx - rx * hw2,groundY + height,tz - rz * hw2,-1,1,phase + 1.7,a2)
-          pushQuad(indices, q)
           q = q + 1
         end
       end
   end)
   for i=n+1,oldV do verts[i]=nil end
+  CinematicAtmos._ensureQuadIndices(indices,q)
   return verts, indices
 end
 
@@ -6325,12 +6331,17 @@ function CinematicAtmos._failCloudInstancer601(st,reason,pending)
   return false
 end
 
-function CinematicAtmos._ensureCloudInstancer(need)
+function CinematicAtmos._ensureCloudInstancer(need,checkedGraphics)
   local st=CinematicAtmos._cloudInst
   if st.failed then return false end
   local g=love and love.graphics
   if not(g and type(g.newMesh)=='function' and type(g.newShader)=='function' and type(g.drawInstanced)=='function') then st.reason='instancing api unavailable';return false end
-  if type(g.getSupported)=='function' then local ok,c=V.safeCall(g.getSupported);if ok and type(c)=='table' and c.instancing==false then st.reason='instancing unsupported';return false end end
+  -- The interleaver checks this once before sorting. Its up to 32
+  -- synchronous draws share that check, never a later frame or context.
+  if g~=checkedGraphics and type(g.getSupported)=='function' then
+    local ok,c=V.safeCall(g.getSupported)
+    if ok and type(c)=='table' and c.instancing==false then st.reason='instancing unsupported';return false end
+  end
   if not st.base then
     local ok,m=V.safeCall(g.newMesh,{{'VertexPosition','float',3}},CinematicAtmos._cloudInstBaseRows,'triangles','static')
     if not(ok and m) then st.failed=true;st.reason='cloud base mesh creation failed';return false end
@@ -6457,7 +6468,7 @@ local function buildCloudVertices(Voxel3D,frame,clouds,raw,n,scratch)
   return verts,indices
 end
 
-local function drawClouds(Voxel3D, frame, clouds, preparedRows, preparedCount)
+local function drawClouds(Voxel3D, frame, clouds, preparedRows, preparedCount, checkedGraphics)
   do
     local cloudsOn = true
     V.safeCall(function()
@@ -6481,7 +6492,7 @@ local function drawClouds(Voxel3D, frame, clouds, preparedRows, preparedCount)
     -- the two-bank fix can leave visible intersections within one cloud.
     irows=CinematicAtmos._sortCloudPuffInstances507(Voxel3D,irows,icount,ForestAtmos.time)
   end
-  if icount>0 and CinematicAtmos._ensureCloudInstancer(icount) then
+  if icount>0 and CinematicAtmos._ensureCloudInstancer(icount,checkedGraphics) then
     local ist=CinematicAtmos._cloudInst
     local okUpload=V.safeCall(ist.data.setVertices,ist.data,irows,1,icount)
     if okUpload then
@@ -6497,14 +6508,21 @@ local function drawClouds(Voxel3D, frame, clouds, preparedRows, preparedCount)
           V.safeCall(love.graphics.setBlendMode,"replace","alphamultiply")
         end
         V.safeCall(shader.send,shader,"vp","row",Voxel3D.vp);V.safeCall(shader.send,shader,"axisR",axisR);V.safeCall(shader.send,shader,"axisU",axisU);V.safeCall(shader.send,shader,"time",ForestAtmos.time)
-        local tint=DayNight.tint(true);local base=mixColor({.67,.73,.82},{.97,.96,.91},min(1,(frame.rayColor[1]+frame.rayColor[2])*.28))
-        V.safeCall(shader.send,shader,"cloudColor",{min(1,base[1]*(.74+tint[1]*.27)),min(1,base[2]*(.74+tint[2]*.27)),min(1,base[3]*(.74+tint[3]*.27))});V.safeCall(shader.send,shader,"rayColor",frame.rayColor)
+        local tint=DayNight.tint(true)
+        local mt=min(1,(frame.rayColor[1]+frame.rayColor[2])*.28)
+        local co=CinematicAtmos._uniformScratch.cloudColor
+        co[1]=min(1,lerp(.67,.97,mt)*(.74+tint[1]*.27))
+        co[2]=min(1,lerp(.73,.96,mt)*(.74+tint[2]*.27))
+        co[3]=min(1,lerp(.82,.91,mt)*(.74+tint[3]*.27))
+        V.safeCall(shader.send,shader,"cloudColor",co);V.safeCall(shader.send,shader,"rayColor",frame.rayColor)
         local sunsetStrength=0;do local E=cachedRequire("CelestialEngine");if E and E.state then local okS,st=V.safeCall(E.state);if okS and st then sunsetStrength=tonumber(st.cloudSunsetStrength) or tonumber(st.sunsetWarmth) or 0 end end end
         V.safeCall(shader.send,shader,"sunsetWarmth",max(0,min(1,sunsetStrength)))
         V.safeCall(shader.send,shader,"sunDiscVisibility",max(0,min(1,tonumber(frame.sunDiscVisibility) or 0)))
         V.safeCall(shader.send,shader,"solarRayRamp",max(0,min(1,tonumber(frame.solarRayRamp) or 0)))
         local sx,sy,sz=tonumber(frame.sunDirX) or 0,tonumber(frame.sunDirY) or 0,tonumber(frame.sunDirZ) or 0;local sl=sqrt(sx*sx+sy*sy+sz*sz);if sl<.0001 then sx,sy,sz,sl=0,1,0,1 end;sx,sy,sz=sx/sl,sy/sl,sz/sl
-        V.safeCall(shader.send,shader,"sunScreen",{sx*axisR[1]+sy*axisR[2]+sz*axisR[3],sx*axisU[1]+sy*axisU[2]+sz*axisU[3]})
+        local sun=CinematicAtmos._uniformScratch.sun2
+        sun[1],sun[2]=sx*axisR[1]+sy*axisR[2]+sz*axisR[3],sx*axisU[1]+sy*axisU[2]+sz*axisU[3]
+        V.safeCall(shader.send,shader,"sunScreen",sun)
         local cloudFrame13,trance13=CinematicAtmos._sendCloudVisualUniforms(shader,ForestAtmos.time)
         -- PASS359: explicit per-bank brightness; an unset GPU uniform defaults
         -- to zero, making every colored puff collapse to neutral gray.
@@ -21371,8 +21389,24 @@ function CinematicAtmos._sendCloudVisualUniforms(sh,t)
   -- Pass466: specialized cloud shaders legitimately optimize out unrelated
   -- Trance uniforms. Send only live uniforms to avoid protected-call spam and
   -- preserve normal/Trance pixel paths independently on the fixed host.
+  -- A compiled program's active uniform set is immutable. Never cache
+  -- any values here. Every bank still uploads its complete live palette.
+  local keys
+  if type(sh.hasUniform)=="function" then
+    local byShader=CinematicAtmos._cloudUniformKeys1179
+    if not byShader then
+      byShader=setmetatable({},{__mode="k"})
+      CinematicAtmos._cloudUniformKeys1179=byShader
+    end
+    keys=byShader[sh]
+    if not keys then keys={};byShader[sh]=keys end
+  end
   local function send(key,value)
-    if type(sh.hasUniform)=="function" and not sh:hasUniform(key) then return end
+    if keys then
+      local live=keys[key]
+      if live==nil then live=not not sh:hasUniform(key);keys[key]=live end
+      if not live then return end
+    end
     V.safeCall(sh.send,sh,key,value)
   end
   CinematicAtmos._syncCloudVisualSettingsRevision()
@@ -21406,12 +21440,18 @@ function CinematicAtmos._sendCloudVisualUniforms(sh,t)
   send("cloudDirectorSpan",scatter and scatter.span or 1)
   send("cloudDirectorEnding",scatter and scatter.ending and 1 or 0)
   send("cloudDirectorLocalSnap",tostring(CinematicAtmos._cloudSetting("raveCloudDirectorFade","smart")):lower()=="instant" and 1 or 0)
-  CinematicAtmos._cloudPalette878={song=tostring(f and (f.songId or f.sourceSong or (type(f.track)=='table' and f.track.file)) or ''),
-    serial=tonumber(f and f.serial) or 0,section=tostring(f and (f.section or f.phase) or ''),
-    director=tostring(f and (f.directorPersonality or f.director or f.directorMode) or ''),
-    paletteA=tonumber(f and f.paletteA),paletteB=tonumber(f and f.paletteB),
-    paletteMix=tonumber(f and f.paletteMix),target={r,g,b},current={rgb[1],rgb[2],rgb[3]},
-    fadeStarted=scatter and scatter.started or 0,fadeSeconds=scatter and scatter.span or 0}
+  -- The public native probes copy out scalars and RGBs. Keep only the
+  -- latest uniform witnesses, with no frame, track or shader references.
+  local snapshot=CinematicAtmos._cloudPalette878
+  if not snapshot then snapshot={target={},current={}};CinematicAtmos._cloudPalette878=snapshot end
+  snapshot.song=tostring(f and (f.songId or f.sourceSong or (type(f.track)=='table' and f.track.file)) or '')
+  snapshot.serial=tonumber(f and f.serial) or 0
+  snapshot.section=tostring(f and (f.section or f.phase) or '')
+  snapshot.director=tostring(f and (f.directorPersonality or f.director or f.directorMode) or '')
+  snapshot.paletteA,snapshot.paletteB,snapshot.paletteMix=tonumber(f and f.paletteA),tonumber(f and f.paletteB),tonumber(f and f.paletteMix)
+  snapshot.target[1],snapshot.target[2],snapshot.target[3]=r,g,b
+  snapshot.current[1],snapshot.current[2],snapshot.current[3]=rgb[1],rgb[2],rgb[3]
+  snapshot.fadeStarted,snapshot.fadeSeconds=scatter and scatter.started or 0,scatter and scatter.span or 0
   -- PASS879: Show Default chooses an EXISTING three-stop cloud palette.
   -- Keep one staged palette identity per bank, not one RGB for the whole sky.
   -- Stored manual named palettes and Trance safety still have final authority.
@@ -21440,8 +21480,11 @@ function CinematicAtmos._sendCloudVisualUniforms(sh,t)
   -- manual palette and Trance. A shader reused for another bank must never
   -- retain the previous bank's treatment. No shared palette/cache mutation.
   send('cloudFamilyShift533',CinematicAtmos._cloudFamilyShift533(f,ctx,style,ps))
-  CinematicAtmos._cloudShowPalette879={id=selectedId,name=selectedName,chapter=chapter,
-    bank=bank,director=director,song=song,previousId=ps.previous,fadeStarted=ps.started,fadeSeconds=ps.span}
+  local witness=CinematicAtmos._cloudShowPalette879
+  if not witness then witness={};CinematicAtmos._cloudShowPalette879=witness end
+  witness.id,witness.name,witness.chapter=selectedId,selectedName,chapter
+  witness.bank,witness.director,witness.song=bank,director,song
+  witness.previousId,witness.fadeStarted,witness.fadeSeconds=ps.previous,ps.started,ps.span
   send("cloudDirectorColor",rgb)
   send("cloudDirectorMix",mix)
   send("tranceDirectorHue",fx and scatter and fx.hue(scatter.r,scatter.g,scatter.b) or 0)
@@ -23116,15 +23159,15 @@ end
 -- Native per-bank shader/palette remains authoritative. This only draws a
 -- pre-sorted subset of the already authored puff records, with no refactoring
 -- of their color or shader data. May be replaced in source regression tests.
-function CinematicAtmos._drawCloudPuffPass507(Voxel3D,frame,rows,cfg)
+function CinematicAtmos._drawCloudPuffPass507(Voxel3D,frame,rows,cfg,checkedGraphics)
   if not cfg or not cfg.enabled or #rows==0 then return false end
   local prior=CinematicAtmos._cloudLayerContext
   CinematicAtmos._cloudLayerContext=cfg
-  local ok,result=V.safeCall(drawClouds,Voxel3D,frame,rows,rows,#rows)
+  local ok,result=V.safeCall(drawClouds,Voxel3D,frame,rows,rows,#rows,checkedGraphics)
   CinematicAtmos._cloudLayerContext=prior
   return ok and result==true
 end
-function CinematicAtmos._raveCloudPuffInterleave507(Voxel3D,frame,one,c1,two,c2)
+function CinematicAtmos._raveCloudPuffInterleave507(Voxel3D,frame,one,c1,two,c2,checkedGraphics)
   local scratch=CinematicAtmos._raveCloudPuffScratch507
   local merged=scratch.merged
   for j=#merged,1,-1 do merged[j]=nil end
@@ -23148,7 +23191,7 @@ function CinematicAtmos._raveCloudPuffInterleave507(Voxel3D,frame,one,c1,two,c2)
   local rows=scratch.batchRows
   local function draw(bank)
     if bank==0 or #rows==0 then return end
-    local ok=CinematicAtmos._drawCloudPuffPass507(Voxel3D,frame,rows,bank==1 and one or two)
+    local ok=CinematicAtmos._drawCloudPuffPass507(Voxel3D,frame,rows,bank==1 and one or two,checkedGraphics)
     drawCalls=drawCalls+1
     if bank==1 then drawn1=ok or drawn1 else drawn2=ok or drawn2 end
     for j=#rows,1,-1 do rows[j]=nil end
@@ -23268,7 +23311,7 @@ function CinematicAtmos._drawCloudBank(Voxel3D,frame,clouds)
       -- retain the tested Pass504 descriptor renderer without partial redraw.
       local canUse=st and st.failed~=true and CinematicAtmos._ensureCloudInstancer(1)
       if canUse then
-        drawn1,drawn2=CinematicAtmos._raveCloudPuffInterleave507(Voxel3D,frame,one,c1,two,c2)
+        drawn1,drawn2=CinematicAtmos._raveCloudPuffInterleave507(Voxel3D,frame,one,c1,two,c2,love and love.graphics)
       else
         drawn1,drawn2=CinematicAtmos._raveCloudDepthInterleave(Voxel3D,frame,one,c1,two,c2)
       end
@@ -23824,7 +23867,14 @@ function CinematicAtmos.invalidate()
   CinematicAtmos._raveViewCloudScratch556=nil
   CinematicAtmos._cloudRenderScratch578={descriptors={},configs={}}
   CinematicAtmos._cloudRenderSource578=nil;CinematicAtmos._cloudRenderDescriptors578=nil;CinematicAtmos._cloudRenderConfigs578=nil
+  -- The local weather streams also own their driver allocations. Leave
+  -- particle simulation and the camera-independent cloud catalogue intact.
+  local retire=CinematicAtmos._retireWeatherMesh1179
+  retire(mistMesh);retire(rollMesh);retire(particleMesh)
+  retire(rainMesh);retire(rayMesh);retire(puddleMesh)
   mistMesh, rollMesh, particleMesh, rainMesh, rayMesh, cloudMesh, puddleMesh = nil, nil, nil, nil, nil, nil, nil
+  CinematicAtmos._cloudUniformKeys1179=nil
+  CinematicAtmos._fireReceiverCount567=0
   CinematicAtmos._cloudMeshCapacity = 0
   CinematicAtmos._streamMeshCaps = {}
   -- The cached quad-map identity holds a strong Mesh reference. A renderer
@@ -23891,13 +23941,16 @@ function CinematicAtmos.invalidate()
   -- keep its old driver allocation indefinitely (until its next upload).
   -- Leave physical beam segments, persistent bass events, and Director
   -- ownership/clock untouched: only disposable draw buffers are reset.
-  for _,k in ipairs({'_raveSteamMesh561','_raveBassWaveMesh','_raveShadowMesh',
+  for _,k in ipairs({'_raveSteamMesh561','_raveBassWaveMesh','_raveShadowMesh','_fireReceiverMesh567',
       '_blockCloudMesh','_eqCloudMesh','_distantMesh'}) do
     local resource=CinematicAtmos[k]
     if resource and resource.release then V.safeCall(resource.release,resource) end
     CinematicAtmos[k]=nil
   end
-  for _,k in ipairs({'_raveLaserRows','_raveFloorRows','_raveFloorIndices',
+  for _,k in ipairs({'_mistVerts','_mistRows','_mistIndices','_rollVerts','_rollRows','_rollIndices',
+      '_particleVerts','_particleVertRows','_particleIndices','_rayVerts','_rayRows','_rayIndices',
+      '_fireReceiverRows567','_fireReceiverIndices567',
+      '_raveLaserRows','_raveFloorRows','_raveFloorIndices',
       '_raveEnvRows','_raveEnvIndices','_raveShadowRows','_raveShadowIndices',
       '_floorSpare618','_envSpare618','_shadowSpare618','_floorGain618','_envGain618',
       '_raveFestivalRows','_raveBassWaveRows','_raveBassWaveIndices',

@@ -1,29 +1,32 @@
-# Director Studio test notes • 4.2.0-dev.4
+# Director Studio performance preview · 4.2.0-dev.5
 
-This is a prerelease for testing. Use [4.1.0](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/tag/4.1.0) for the stable release. The engineering comparison below uses the immediately preceding 4.2.0-dev.3. Development measurements do not establish a speedup or visual approval on a player’s device.
+This prerelease keeps the dev.4 choreography and reduces temporary allocations in show planning, laser movement, clouds and weather. It also releases discarded audio sources, sample buffers and graphics resources earlier. Held decks, crossfades and prepared audio have separate ownership checks.
 
-## What changed on the score
+**Safety warning** — Bright lights, flashes and fast movement are present. Keep the startup warning enabled. Select No Flash and reduced motion as needed. Stop playing if uncomfortable.
 
-All 560 song and Director combinations were evaluated. The schedule preserved 11,963 scene boundaries and all 1,127 scheduled arrivals, including 294 soft ones. The selected movement sequence changed at 821 arrivals. The seven Directors together used 49 different combinations of movement names at 161 underlying musical moments, up from seven. This measures diversity of decisions. A particular target can be blocked in the world. The 21 songs without scheduled bank releases still have phrase scores. No synthetic drops were inserted to fill them.
+## What changed in testing
 
-The test harness checked all 560 opening transfers into Light FX, their undo operations, and a preview at every scheduled arrival. A 1,617-case settings sweep checked 32,340 plan and movement combinations. Safety controls, disabled settings, cue conflicts and held attacks still take precedence. The paired accent checks found zero missing samples or unexpected changes to identity and focus out of 6,258 attack samples.
+The comparison used 4.2.0-dev.4 as the control. Each percentage below applies only to that component. None predicts total RAM or device FPS.
 
-Two cached feature captures were assigned to both personal music routes. Echo delay matched two pulses across 280 cases including three, four and six pulses per bar. Of those, 272 response curves could be measured independently and all 272 were within 1 ms. Eight tails obscured the response. The optional family color function admitted 130 of 224 probes per personal route and protected the other 94. These results do not measure speaker delay or guarantee correct detection for an arbitrary recording. Optional aligned stem tests used synthetic signals.
+| Workload | Result |
+| --- | --- |
+| Dense dual-bank clouds, simulated graphics | Temporary Lua allocations fell from 68.35 to 20.88 KiB per frame. CPU results varied. |
+| Whole-song sequence selection, 596 invocations | Mean temporary allocation fell 48.6%. Mean CPU time rose 6.3%. All 12,930 scene choices matched. |
+| Laser targets, instrumented interpreter | Temporary Lua allocation fell 15.0% across 107,520 target requests. |
+| Laser movement, 192 heads and 30,240 synthetic steps per build | Mean CPU time fell 4.2%. Some spikes were longer on warm playback. |
 
-## Mod-wide checks
+The catalog comparison covered 80 songs and all seven Directors. The 560 results matched dev.4. Separate tests checked 752,640 laser positions and 1,617 settings cases across bundled, imported and linked music. No quality settings were lowered. The tests do not establish full visual or listening approval.
 
-The audit checked the manifest and compiled all 485 runtime Lua files. Dynamic references matched the previous host dependencies. The archive check verified every member and all 569 original assets against stable. The source build and both rollback directions reproduced their target ZIP hashes.
+## In-game limits
 
-104 selected historical tests covered the wider mod. The initial comparison returned 90 passes on both versions, 11 failures on both, two timeouts on both and a timeout on dev.3 alone. Follow-up cases identified stale fixtures, outdated UI expectations and missing host substitutes. Six older source or motion comparisons still disagree with obsolete or historical baselines on both versions. Two old full-catalogue jobs exceeded the test limit. There is no claim that every historical test passed. A separate Kanto layout harness exercised all 20 workspaces across six sizes. Native tests use a real Yellow host with a temporary profile, virtual input and software graphics. That setup cannot establish real phone, console or Crystal behavior.
+Native Yellow tests used Gen1Recomp 0.4.12 with DramaticShapeVoxelMod 1.11.2 on Linux with Mesa software rendering and a null audio driver. Both builds used the same 672 × 378 camera, max quality, full detail, far effects, two cloud banks, No Flash and 200% lasers. The 100 controlled positions in Melodic Symbiose matched on cue, phase, two sampled laser groups and beam count. The simulated touch test checked Poke DAW, Stage, live rehearsal, cue capture, undo and game control restoration.
 
-## Frame pacing
+Peak process memory was effectively unchanged at about 1,048 MiB. Controlled seeks were faster in one run. Ordinary playback was slower in a short sample. First world loading varied enough to reverse the comparison on a repeat. A separate dev.5 test showed a shorter first visible frame with a warm graphics driver shader cache. The installer does not change driver settings. Startup stalls, high memory use and longer frame times on some systems remain under investigation.
 
-The first implementation was slower and was reworked before packaging. The revised motor shares a formation's local movement and preserves each fixture’s independent target, projection and travel. A comparison against the unshared implementation matched 752,640 positions and on/off flags across seven Directors. A separate 301,056-target comparison checked the spread of exit planning. It reduced the peak number of searches in a sampled frame from 197 to 36 with 4,137 searches in both runs.
+Three inherited tests still fail. One expects identical laser eligibility with the lead on and off. An independent test found a single case where the neutral aim is too close to its mount and the lead aim is legal. The distance guard remains enabled. Two older audio tests expect a different settings mock or mobile interface. Current companion checks passed. Physical mobile and console hardware, Crystal, long sessions and full visual approval remain open.
 
-On three alternating 192-head LuaJIT trials per version, 30,240 steps each, the final planner averaged 2.051 ms versus 1.974 ms on dev.3. The average of 120-step block 95th percentiles rose from 7.47 to 7.92 ms. The average block 99th percentile fell from 17.39 to 15.16 ms. The single largest sample fell from 185.55 to 125.11 ms. Average block peak Lua heap was 21,738 versus 21,625 KiB. These are CPU measurements of a synthetic planner workload during other QA activity. Individual runs varied. This build still has a small average cost increase and retains a risk of stalls. No visual setting was reduced to obtain these results.
+## Help test this preview
 
-## What to check in play
+Compare the same camera, map, song, Director, quality and safety settings on both builds. Include a fresh start and a second visit. Try the soft release at 1:30.020 and the paired passage around 3:15.025 in Melodic Symbiose, song skips, folder imports and leaving a DAW rehearsal. When reporting a stall, include the device, game and mod versions, camera, map, song position and whether it happened again. Keep game files and personal music private.
 
-Keep the startup warning and choose suitable motion and flash settings. In a fixed first-person view compare the gentle opening around 1:30.020 in Melodic Symbiose, the protected accent near 3:15.025 and the handoff after each. Check both uninterrupted playback and a seek into the song. In a linked folder song, set the downbeat, verify the grid and compare Echo with Auto. Check locked cues before and after Capture. Back up your existing settings and projects before testing. Physical low-end devices, long sessions, unfamiliar music, Crystal and full artistic review are outstanding.
-
-The same 104 cases were run again on the optimized source. All 104 returned the same status as the initial dev.4 audit.
+[Director Studio controls](STUDIO.md) · [Music imports](PERSONAL.md) · [Previous test notes](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/blob/4.2.0-dev.4/docs/TESTING.md)

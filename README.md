@@ -1,8 +1,10 @@
-# Director Studio preview · 4.2.0-dev.4
+# Director Studio performance preview · 4.2.0-dev.5
 
-**[Download the complete preview](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/download/4.2.0-dev.4/rave_fx-4.2.0-dev.4.zip)** · [Build and controls](BUILD.md) · [Stable version](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/tag/4.1.0)
+**[Download the complete preview](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/download/4.2.0-dev.5/rave_fx-4.2.0-dev.5.zip)** · [Build and controls](BUILD.md) · [Stable version](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/tag/4.1.0)
 
-This mod uses bright moving lights and flashes. Review the warning and accessibility settings before playing. Physical device performance and full visual approval remain open.
+This mod uses bright moving lights and flashes. Review the warning and accessibility settings before playing. [Performance tests and known issues](docs/TESTING.md) cover memory use, world loading, song changes and laser motion.
+
+This is the public prerelease of the exact performance build tested in Pass 1179. Its included test guide still describes the original private test stage. The installer and all 569 assets match the verified build.
 
 🎧✨ Poke Rave
 

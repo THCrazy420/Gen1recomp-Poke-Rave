@@ -5,7 +5,7 @@ from recovery.restore import hashfile, restore
 
 ROOT=Path(__file__).resolve().parent
 BASE='497054fda966ab82e728c16e2dd0f929faab5210a20080563b971d37cb82529e'
-TARGET='3a663817d0c466734ddf3db115df28400f37c0f21a7cd6180325510b30771413'
+TARGET='d7ecad8fb74a7f362f330decd648a599089cf881137997bf11ba942c1829773a'
 
 def check(flag, explanation):
     if not flag:
@@ -17,7 +17,7 @@ def build(donor, output, edited=False):
     rec=ROOT/'recovery'
     with zipfile.ZipFile(rec/'Update-from-410.zip') as changes:
         names=changes.namelist()
-        check(len(names)==len(set(names))==40,'Unexpected changed file list')
+        check(len(names)==len(set(names))==42,'Unexpected changed file list')
         for name in names:
             f=files/name
             check(files in f.resolve().parents and f.is_file(), 'Invalid source file '+name)

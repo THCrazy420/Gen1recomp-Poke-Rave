@@ -629,6 +629,13 @@ local function assetPath(rel)
  if type(mod.path)=="string" and mod.path~="" then return mod.path.."/"..rel end;return rel
 end
 R._sourceLeases=setmetatable({}, {__mode="k"})
+-- World decks and silent DJ lookahead still belong to the transport while
+-- the editor is open. A host that returns an existing handle cannot lend it
+-- to an independent audition or replace its lease.
+local retired1179=setmetatable({},{__mode='k'})
+local function available1179(src)
+ return src and src~=R._src and src~=R._nextSrc and src~=R._preparedSource and not retired1179[src]
+end
 local function rememberDuration(track,src)
  if not(track and (track.custom or track.myBeat) and src and type(src.getDuration)=="function") then return end
  local ok,v=pcall(function() return src:getDuration("seconds") end)
@@ -638,13 +645,13 @@ end
 local function newSource(track,streamOnly)
  if not(love and love.audio and love.audio.newSource) then return nil end
  if track and track.myBeat then
-  if MyBeats and MyBeats.newSource then local ok,src=pcall(MyBeats.newSource,track,"stream");if ok and src then rememberDuration(track,src);return src end end
+  if MyBeats and MyBeats.newSource then local ok,src=pcall(MyBeats.newSource,track,"stream");if ok and available1179(src) then rememberDuration(track,src);return src end end
   return nil
  end
  if track and track.custom then
   if Custom and Custom.newSource then
    local ok,src,lease=pcall(Custom.newSource,track,"stream")
-   if ok and src then if lease then R._sourceLeases[src]=lease end;rememberDuration(track,src);if Custom.ensureAnalysis then pcall(Custom.ensureAnalysis,track) end;return src end
+   if ok and available1179(src) then if lease then R._sourceLeases[src]=lease end;rememberDuration(track,src);if Custom.ensureAnalysis then pcall(Custom.ensureAnalysis,track) end;return src end
   end
   -- A personal file is never a bundled asset. If its linked/imported source
   -- cannot be opened, remain silent and let PLAYER MUSIC ownership suppress
@@ -652,13 +659,22 @@ local function newSource(track,streamOnly)
   return nil
  end
  local input=assetPath(R.DIR..tostring(track.file))
- local ok,src=pcall(love.audio.newSource,input,"stream");if ok and src then return src end
+ local ok,src=pcall(love.audio.newSource,input,"stream");if ok and src then return available1179(src) and src or nil end
  if streamOnly then return nil end
- ok,src=pcall(love.audio.newSource,input,"static");if ok and src then return src end;return nil
+ ok,src=pcall(love.audio.newSource,input,"static");if ok and available1179(src) then return src end;return nil
 end
 local function stopSource(src)
- if not src then return end
- pcall(function() if src.setVolume then src:setVolume(0) end;if src.setLooping then src:setLooping(false) end;if src.stop then src:stop() end end)
+ if not src or retired1179[src] then return end
+ if src.setVolume then pcall(src.setVolume,src,0) end
+ if src.setLooping then pcall(src.setLooping,src,false) end
+ if src.stop then pcall(src.stop,src) end
+ -- Close native streams before removing a transient backing file. GC only
+ -- sees the small Lua wrapper, even for a large resident decoder.
+ if src.release then
+  retired1179[src]=true
+  pcall(src.release,src)
+ end
+ if R._visualNextSource==src then R._visualNextSource,R._visualReservedSerial=nil,nil end
  local lease=R._sourceLeases[src];R._sourceLeases[src]=nil;if lease and Custom and Custom.releaseLease then pcall(Custom.releaseLease,lease) end
 end
 -- One leased audition stream. Reuse the personal-file path and its
@@ -683,7 +699,7 @@ function R.openConcert1175(track,t,volume,prepared)
   R.closeConcert1175(prepared);return nil
  end
  local src=prepared or newSource(track,true)
- if not src or src==R._src or src==R._nextSrc then return nil end
+ if not available1179(src) then return nil end
  local ok,playing=pcall(function()
   src:setLooping(false)
   src:setVolume(math.min(.58,math.max(0,tonumber(volume) or .82)*.7)*R.playbackGainForTest(track))
@@ -694,9 +710,8 @@ function R.openConcert1175(track,t,volume,prepared)
  R.closeConcert1175(src)
 end
 function R.closeConcert1175(src)
- if not src or src==R._src or src==R._nextSrc then return end
+ if not available1179(src) then return end
  stopSource(src)
- if src.release then pcall(src.release,src) end
 end
 -- PASS201: bounded DJ lookahead. Hold at most ONE silent, unplayed built-in
 -- streaming Source, with no world-map, render-thread, or gameplay ownership.

@@ -8,6 +8,11 @@ local V=...
 local mod=V.mod
 local C={}
 local decoderFromBytes
+-- Only use for handles we constructed ourselves. LÖVE's synchronous
+-- decoder/source constructors keep their own native references to the data.
+local function release1179(obj)
+  if (type(obj)=='userdata' or type(obj)=='table') and type(obj.release)=='function' then pcall(obj.release,obj) end
+end
 local verifiedBytes=setmetatable({},{__mode="k"})
 local originalByDigest,originalCatalog={},{}
 -- Pass1167. Import evidence belongs to the selected source, never to the
@@ -445,8 +450,13 @@ local function importBytes(entries)
         readable=false
         if dec and type(dec.decode)=="function" then
           local ok,first=pcall(dec.decode,dec)
-          readable=ok and first and type(first.getSampleCount)=="function" and first:getSampleCount()>0
+          if ok and first then
+            local counted,n=pcall(first.getSampleCount,first)
+            readable=counted and type(n)=='number' and n>0
+            release1179(first)
+          end
         end
+        release1179(dec)
       end
       if ex and C.SUPPORTED[ex] and readable and type(data)=="string" and #data>0 and #data<=C.MAX_FILE_BYTES then
         C._importSerial=C._importSerial+1
@@ -1185,7 +1195,11 @@ local function openSource612(track,mode)
     local _,bytes=cachedInput(track)
     if type(bytes)=="string" and #bytes>0 and #bytes<=C.MAX_FILE_BYTES and love.filesystem and type(love.filesystem.newFileData)=="function" then
       local okFd,fd=pcall(love.filesystem.newFileData,bytes,tostring(track.file or "player_music.ogg"))
-      if okFd and fd then local ok2,src2=pcall(love.audio.newSource,fd,mode or "stream");if ok2 and src2 then return src2,{kind="memory-import"} end end
+      if okFd and fd then
+        local ok2,src2=pcall(love.audio.newSource,fd,mode or "stream")
+        release1179(fd)
+        if ok2 and src2 then return src2,{kind="memory-import"} end
+      end
     end
     return nil
   end
@@ -1222,6 +1236,7 @@ local function openSource612(track,mode)
     local okFd,fd=pcall(love.filesystem.newFileData,data,tostring(track.file or "player_music.mp3"))
     if okFd and fd then
       local okSrc,directSrc=pcall(love.audio.newSource,fd,mode or "stream")
+      release1179(fd)
       if okSrc and directSrc then return directSrc,{kind="memory-direct"} end
     end
   end
@@ -1796,7 +1811,7 @@ end
 
 local function byte612(x) return math.floor(clamp01(x)*255+.5) end
 local unpack612=table.unpack or unpack
-local function decode612(decoder,track)
+local function decode612(decoder,track,owned)
   if not decoder or type(decoder.decode)~="function" then return nil,"decoder unavailable" end
   local function positiveNumber(object,key,fallback)
     local method=object[key]
@@ -1877,6 +1892,7 @@ local function decode612(decoder,track)
     local ok,data=pcall(decoder.decode,decoder)
     if not ok then return nil,"audio decode failed" end
     if not data then break end
+    owned.packet=data
     local count=positiveNumber(data,'getSampleCount',0)
     if count==0 then break end
     local channels=positiveNumber(data,'getChannelCount',ch)
@@ -1914,7 +1930,8 @@ local function decode612(decoder,track)
       end
     end
     total=limit
-    if type(data)=='userdata' and data.release then data:release() end
+    owned.packet=nil
+    release1179(data)
   end
   local totalT=total/sr
   flush();flushSpectrum();flushKey()
@@ -2024,15 +2041,21 @@ local function decode612(decoder,track)
   return blob
 end
 local function analyzeDecoder(decoder,track)
-  local ok,blob,why=pcall(decode612,decoder,track)
-  if type(decoder)=='userdata' and decoder.release then decoder:release() end
+  -- A malformed packet can throw from getSample after a successful
+  -- decode. Keep the single outstanding buffer until it is reclaimed.
+  local owned={}
+  local ok,blob,why=pcall(decode612,decoder,track,owned)
+  release1179(owned.packet)
+  release1179(decoder)
   if not ok then return nil,'audio decode failed' end
   return blob,why
 end
 decoderFromBytes=function(bytes,name)
   if not(love and love.sound and type(love.sound.newDecoder)=="function" and love.filesystem and type(love.filesystem.newFileData)=="function") then return nil end
   local ok,fd=pcall(love.filesystem.newFileData,bytes,name or "custom.ogg");if not ok or not fd then return nil end
-  local made,dec=pcall(love.sound.newDecoder,fd,65536);if made then return dec end;return nil
+  local made,dec=pcall(love.sound.newDecoder,fd,65536)
+  release1179(fd)
+  if made then return dec end;return nil
 end
 local function analyzeDesktop(track)
   local source=trim(cacheRead(C.LINK_SOURCE));local folder=source:match("^path:(.*)$")
@@ -2090,7 +2113,7 @@ function C.ensureAnalysis(track)
           local identity=V.require('DirectorPCMIdentity495')
           local dec=decoderFromBytes(bytes,track.file)
           local success,result=pcall(identity.identify,dec)
-          if type(dec)=='userdata' and dec.release then dec:release() end
+          release1179(dec)
           if success then return result end
         end)
         if ok and proof and originalByDigest[proof.sha256] and originalByDigest[proof.sha256].file==proof.file then

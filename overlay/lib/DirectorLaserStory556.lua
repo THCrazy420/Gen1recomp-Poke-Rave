@@ -950,7 +950,7 @@ local function choose617(candidates,nc,point,prev,goalAngle,goalLift,goalX)
  end
  return best
 end
-function M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,baseTurn,baseX,baseY,baseZ,adaptive570)
+function M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,baseTurn,baseX,baseY,baseZ,adaptive570,packed1179)
  local v=q.releaseView;local st=q.stage
  if not v or not v.valid or not st or sy-ground<17 then return nil end
  local hx,hy=math.tan(v.halfX),math.tan(v.halfY)
@@ -1013,7 +1013,17 @@ function M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,baseTurn,b
  if c.role1175 then preferred,jy=Concert.pose(c,rank,preferred,jy) end
  local aim=baseTurn or angleDelta(atan2(baseZ-sz,baseX-sx),base)
  local first=choose617(candidates,nc,point,nil,aim,.15+jy,preferred);if not first then return nil end
- local plan={endpoint608(first),ox1175=sx,oz1175=sz};local prev=first
+ -- The private motor needs four immutable stops, not four independent
+ -- tables. Store XYZ, bearing and reach consecutively, followed by the
+ -- origin. Keep the named diagnostic API for independent callers.
+ local plan
+ if packed1179 then
+  plan={first.x,first.y,first.z,first.ang,first.reach,
+        0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, sx,sz}
+ else
+  plan={endpoint608(first),ox1175=sx,oz1175=sz}
+ end
+ local prev=first
  local turnSign=point and (first.turn>=0 and 1 or -1) or 1
  local profile=c.profile608 or followProfiles[q.book.director]
  if not profile then return nil end
@@ -1031,7 +1041,15 @@ function M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,baseTurn,b
   local targetAngle=point and turnSign*cap(abs(first.turn)+delta,.72,2.15) or first.ang+delta
   targetX=cap(targetX,-.88,.88)
   local a=choose617(candidates,nc,point,prev,targetAngle,cap(.26+lift*1.7+jy,-.15,.74),targetX)
-  plan[#plan+1]=a and endpoint608(a) or plan[#plan];prev=plan[#plan]
+  if packed1179 then
+   -- Scratch stays valid for this search only. Copy just the winning
+   -- numbers. A missed leg keeps the previous stop.
+   prev=a or prev
+   local j=i*5
+   plan[j+1],plan[j+2],plan[j+3],plan[j+4],plan[j+5]=prev.x,prev.y,prev.z,prev.ang,prev.reach
+  else
+   plan[#plan+1]=a and endpoint608(a) or plan[#plan];prev=plan[#plan]
+  end
  end
  return plan
 end
@@ -1041,9 +1059,9 @@ end
 -- (including the locked frustum) so a turn, seam or missed frame cannot
 -- silently select a different endpoint. Never carry a job past its lease.
 local function resolveExit(p,q,c,rank,ix,iz,sx,sy,sz,ground,point,turn,x,y,z)
- local plan=M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,turn,x,y,z)
+ local plan=M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,turn,x,y,z,false,true)
  if not plan then
-  plan=M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,turn,x,y,z,true)
+  plan=M.visibleReleasePlan569(q,c,rank,ix,iz,sx,sy,sz,ground,point,turn,x,y,z,true,true)
   p.adaptiveExit570=plan~=nil
  end
  p.exitPlan569=plan
@@ -1072,9 +1090,14 @@ local function finishExit(p,c,ix,iz)
  resolveExit(p,v[1],c,v[2],ix,iz,v[3],v[4],v[5],v[6],v[7],v[8],v[9],v[10],v[11])
  p.search1178=nil;p.due1178=nil
 end
-local function visiblePlanTarget569(plan,c,t,sx,sz,rank,score)
+-- Rank clocks depend on the prepared score, not the world mount. Keep
+-- shaped, late and partial paths independent. No reference to a book,
+-- fixture or frame survives in the scratch slots.
+local clocks1179={}
+for i=0,7 do clocks1179[i]={} end
+local function sampleLeg1179(c,t,rank,score)
  local elapsed=t-c.arrival;local opening=score and c.rhythm1175 and c.rhythm1175[2*rank+2] or min(c.finish-c.arrival,cap(c.bar*.34,.44,.72))
- if elapsed<=opening then local p=plan[1];return p.x,p.y,p.z end
+ if elapsed<=opening then return 0 end
  local beat=cap(elapsed/(c.bar/4),0,8)
  local phase,lo,hi=Dynamics607.reply(c,beat,opening/(c.bar/4))
  local u=(beat-lo)/max(.01,hi-lo)
@@ -1082,16 +1105,31 @@ local function visiblePlanTarget569(plan,c,t,sx,sz,rank,score)
  u=smooth(u)
  local height,depth=u,u
  if score then height,depth=M.arc611(score,c,rank,phase,u,(hi-lo)*c.bar*.25) end
- local a,b=plan[phase],plan[phase+1]
- local aa,bb,radius
- if plan.ox1175==sx and plan.oz1175==sz then
-  aa,bb=a.ang,b.ang;radius=mix(a.reach,b.reach,depth)
+ return phase,u,height,depth
+end
+local function visiblePlanTarget569(plan,c,t,sx,sz,rank,score,q)
+ local r=clocks1179[rank+(score and 4 or 0)]
+ local phase,u,height,depth
+ if r and q.turn1178 and r.tick==q.turn1178 and r.t==t then
+  phase,u,height,depth=r.phase,r.u,r.height,r.depth
  else
-  aa,bb=atan2(a.z-sz,a.x-sx),atan2(b.z-sz,b.x-sx)
-  radius=mix(sqrt((a.x-sx)^2+(a.z-sz)^2),sqrt((b.x-sx)^2+(b.z-sz)^2),depth)
+  phase,u,height,depth=sampleLeg1179(c,t,rank,score)
+  if r then r.tick,r.t,r.phase,r.u,r.height,r.depth=q.turn1178,t,phase,u,height,depth end
+ end
+ if phase==0 then return plan[1],plan[2],plan[3] end
+ local j=(phase-1)*5
+ local aa,bb,radius
+ if plan[21]==sx and plan[22]==sz then
+  aa,bb=plan[j+4],plan[j+9]
+  radius=mix(plan[j+5],plan[j+10],depth)
+ else
+  local dx,dz=plan[j+1]-sx,plan[j+3]-sz
+  local ex,ez=plan[j+6]-sx,plan[j+8]-sz
+  aa,bb=atan2(dz,dx),atan2(ez,ex)
+  radius=mix(sqrt(dx^2+dz^2),sqrt(ex^2+ez^2),depth)
  end
  local ang=aa+angleDelta(bb,aa)*u
- return sx+cos(ang)*radius,mix(a.y,b.y,height),sz+sin(ang)*radius
+ return sx+cos(ang)*radius,mix(plan[j+2],plan[j+7],height),sz+sin(ang)*radius
 end
 -- One target command for existing core heads. The motor is still the final
 -- speed/acceleration authority; subsequent world-ray collision stays final.
@@ -1167,11 +1205,13 @@ end
 -- projection, fan ownership and motor travel per head. These slots hold
 -- numbers only. A different preparation always invalidates its old entries.
 local ordinarySlots1178,openingSlots1178={},{}
-for i=0,35 do ordinarySlots1178[i]={} end
+for i=0,44 do ordinarySlots1178[i]={} end
 for i=0,3 do openingSlots1178[i]={} end
 local function ordinary1178(q,s,motion,c,cfg,rank,t,ix,iz,lane)
   local bank=(q.ensemble and not c and not q.withdrawal) and Performance.bank(ix,iz,lane) or 0
-  local slot=ordinarySlots1178[rank*9+bank]
+  -- Keep the rank-zero lead separate from its unmodulated reference
+  -- during same-frame comparisons. Only the foreground uses this offset.
+  local slot=ordinarySlots1178[(rank==0 and q.lead606 and 36 or rank*9)+bank]
   if slot and q.turn1178 and slot.tick==q.turn1178 and slot.t==t then return slot.x,slot.z,slot.y end
   local u=smooth((t-s.start)/(s.finish-s.start))
   -- One gesture per phrase, not a cycle. Let true holds breathe; resolution
@@ -1218,6 +1258,13 @@ local function ordinary1178(q,s,motion,c,cfg,rank,t,ix,iz,lane)
   end
   if slot then slot.tick,slot.t,slot.x,slot.z,slot.y=q.turn1178,t,x,z,y end
   return x,z,y
+end
+local function chapter1179(q,c,t,rank)
+ local r=clocks1179[rank]
+ if r and q.turn1178 and r.sample==q.turn1178 and r.when==t then return r.turn,r.lift end
+ local _,turn,lift=Chapters.sample589(c,t,rank)
+ if r then r.sample,r.when,r.turn,r.lift=q.turn1178,t,turn,lift end
+ return turn,lift
 end
 local function opening1178(q,c,cfg,rank)
    local slot=openingSlots1178[rank]
@@ -1320,8 +1367,8 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
    end
    -- All reachable AUTO heads participate. A fan assigns at most one existing
    -- ray per shared point, leaving the other rays in distinct support roles.
-   local points=q.focuses or {}
-   if not p.focusChecked and #points>0 then
+   local points=q.focuses
+   if not p.focusChecked and points and #points>0 then
     p.focusChecked=true
     if t<c.settle then
      if family~='cloudfan' then
@@ -1335,7 +1382,7 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
      end
     end
    end
-   local point=p.focus and points[p.focus]
+   local point=p.focus and points and points[p.focus]
    if point then
     local dist=(point.x-sx)^2+(point.z-sz)^2
     if dist<12^2 or dist>330^2 or sy-point.y<12 or point.y<ground+.5 then point=nil end
@@ -1395,7 +1442,7 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
      end
     end
     if p.exitPlan569 and t>=c.arrival then
-     expandX,expandY,expandZ=visiblePlanTarget569(p.exitPlan569,c,t,sx,sz,rank,shape)
+     expandX,expandY,expandZ=visiblePlanTarget569(p.exitPlan569,c,t,sx,sz,rank,shape,q)
     end
     local pitch=conductor605 and M.height605(c,q.book.director,rank,t,compression) or compression
     if shape then
@@ -1435,7 +1482,7 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
     -- distributed preparation pose, then join the expansion ON the hit.
     -- This uses mount-relative directions, not a regional shared endpoint.
     if planned then
-     expandX,expandY,expandZ=visiblePlanTarget569(planned,c,t,sx,sz,rank,shape)
+     expandX,expandY,expandZ=visiblePlanTarget569(planned,c,t,sx,sz,rank,shape,q)
     else
      local length=min(260,max(85,145*cfg.width*q.extent))
      local ca,sa=cos(followAngle),sin(followAngle)
@@ -1447,19 +1494,19 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
        p.exitPlanChecked569=true
        admitExit(p,q,c,rank,ix,iz,sx,sy,sz,ground,nil,nil,expandX,expandY,expandZ)
       end
-      if p.exitPlan569 then expandX,expandY,expandZ=visiblePlanTarget569(p.exitPlan569,c,t,sx,sz,rank,shape) end
+      if p.exitPlan569 then expandX,expandY,expandZ=visiblePlanTarget569(p.exitPlan569,c,t,sx,sz,rank,shape,q) end
      end
     end
     local release=t>=c.arrival and 1-compression or 0
-    local wind=smooth((t-c.start)/max(.01,c.arrival-c.start))
+
     local dx,dz=p.x-sx,p.z-sz
-    local _,turn,lift=Chapters.sample589(c,t,rank)
+    local turn,lift=chapter1179(q,c,t,rank)
     if turn and lift and q.amount==1 and dropSupport and p.start<=c.start+.18*(c.settle-c.start) then
      turn,lift=M.pickup605(c,rank,t,turn,lift)
     end
     if not turn then
      local side=(hash(tostring(ix)..':'..iz)%2==0) and -1 or 1
-     turn=side*.18*wind
+     turn=side*.18*smooth((t-c.start)/max(.01,c.arrival-c.start))
     end
     if dynamic607 and t<c.arrival then
      local when=t
@@ -1590,8 +1637,7 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
  end
  if dist<12 or dist>340 or sy-wantY<1 then return tx,ty,tz,false end
  p.seen=t
- local a=smooth((t-p.start)/max(.01,p.finish-p.start))*q.amount
- local horizontal=a
+ local a,horizontal
  if drop then
   local entry=smooth((t-p.start)/max(.01,min(.35, max(.01,c.settle-p.start))))
   if lateRadius then
@@ -1601,6 +1647,9 @@ function M.target(q,ix,iz,lane,sx,sy,sz,ground,tx,ty,tz,physical,solo,family,fan
   end
   a=q.amount*entry
   horizontal=arcGain and entry or a
+ else
+  a=smooth((t-p.start)/max(.01,p.finish-p.start))*q.amount
+  horizontal=a
  end
  local X,Y,Z=mix(p.x,wantX,horizontal),mix(p.y,wantY,a),mix(p.z,wantZ,horizontal)
  -- One bearing and range interpolation. Track the continuous target
