@@ -80,6 +80,7 @@ function M.arc611(q,c,rank,phase,u,seconds)
  return lead611(u,k),lead611(u,-k*.72)
 end
 local Programme606=V.require('DirectorProgramme606')
+local LightDirection=V.require('DirectorLightDirection1181')
 local Chapters=V.require('DirectorChapterStory558')
 local Ensemble=V.require('DirectorEnsemble559')
 local Lead606
@@ -88,6 +89,7 @@ local Dynamics607=V.require('DirectorDynamics607')
 local Solo607=V.require('DirectorInstrumentSolo607')
 local Phrasing610=V.require('DirectorPhrasing610')
 local Form608=V.require('DirectorFormations608')
+M.fanMask1180=V.require('DirectorLaserCues1180').fanMask
 local Stage608=V.require('DirectorStage608')
 local Performance=V.require('DirectorLaserPerformance499')
 local registered=setmetatable({},{__mode='k'})
@@ -339,6 +341,7 @@ function M.register(plan,evidence,clock)
  Form608.attach(book,plan)
  if Phrasing610.attach then Phrasing610.attach(book,plan) end
  Programme606.link609(book)
+ LightDirection.attach(book,plan)
  return true
 end
 function M.buildReview575(c,t,rank)return Chapters.buildAt575(c,t,rank) end
@@ -361,6 +364,11 @@ local function source612(b,f,e,tr)
    f.grid==(b.import612.verified and 'existing_grid' or 'source_seconds_only')
  end
  return e.source=='recording_spectral_events_499' and f.grid=='existing_grid'
+end
+-- Read timing only. Never open a laser bus to let existing washes follow a cue.
+function M.lightBook1180(f,s)
+ local r=registered[f.scene]
+ if r and source612(r.book,f,f.eventScore499,s.track) then return r.book end
 end
 function M.stage608(s,frame,get,amount,craft)
  local r=registered[frame.scene]

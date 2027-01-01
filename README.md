@@ -1,10 +1,18 @@
-# Director Studio performance preview · 4.2.0-dev.5
+# Poké Rave 4.2.0-dev.7 · Lights Without Lasers
 
-**[Download the complete preview](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/download/4.2.0-dev.5/rave_fx-4.2.0-dev.5.zip)** · [Build and controls](BUILD.md) · [Stable version](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/tag/4.1.0)
+**Photosensitivity warning** — Bright light, flashing effects and fast movement are possible even with lasers off. Keep the startup warning enabled. Select No Flash and reduced motion as needed. Stop playing if uncomfortable.
 
-This mod uses bright moving lights and flashes. Review the warning and accessibility settings before playing. [Performance tests and known issues](docs/TESTING.md) cover memory use, world loading, song changes and laser motion.
+**[Download the complete installer](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/download/4.2.0-dev.7/rave_fx-4.2.0-dev.7.zip)** · [Offline Director guide](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/download/4.2.0-dev.7/Director-Guide-1181.html) · [SHA-256](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/download/4.2.0-dev.7/Checksums-1181.txt) · [Stable 4.1.0](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/tag/4.1.0)
 
-This is the public prerelease of the exact performance build tested in Pass 1179. Its included test guide still describes the original private test stage. The installer and all 569 assets match the verified build.
+All seven Directors can now lead a show with floor projections, moving lights, lit fog and clouds. They can leave space for a solo, pass a phrase between light groups and bring back a familiar pattern when a theme returns. Lasers remain available. No scenery or physical structures have been added.
+
+**Try it in Melodic Symbiose.** Select Director control, turn Laser Brightness off, leave Pro Lights on and set Floor Lights to Full or Max. Choose Director Controlled for Gobo Animation. Start at 1:22 and compare the soft opening at 1:30 with the return at 3:15. Look down the road as well as into the sky.
+
+This development build still has world-loading stalls and high memory use. Some frame times increased in software-rendered Yellow tests. [Read the results](docs/TESTING.md) before updating a lower-end device.
+
+[Installation and local builds](BUILD.md) · [Lighting and choreography](docs/LIGHTS.md) · [Poke DAW and Light FX](docs/STUDIO.md) · [Personal music](docs/PERSONAL.md)
+
+---
 
 🎧✨ Poke Rave
 
@@ -448,7 +456,7 @@ The goal is to keep the show visually impressive without requiring every player 
 
 📦 Installation
 
-1. Download the newest Poke Rave ZIP from the GitHub Releases section.
+1. Back up your mod, projects, music and settings. Download [rave_fx-4.2.0-dev.7.zip](https://github.com/THCrazy420/Gen1recomp-Poke-Rave/releases/download/4.2.0-dev.7/rave_fx-4.2.0-dev.7.zip). GitHub’s automatic source archives contain build inputs only.
 
 
 2. Install the ZIP through the supported Gen1Recomp/Gen2Recomp mod system.

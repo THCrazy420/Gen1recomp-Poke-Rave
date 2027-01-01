@@ -1,6 +1,8 @@
 -- A score layer, in the existing music clock. Decide once at book load.
 -- The seven directors share the evidence, never another director's choice.
 -- Numeric tables are shared and read-only. No per-head music analysis.
+local V=...
+local Cues=V.require('DirectorLaserCues1180')
 local M={}
 local abs,min,max=math.abs,math.min,math.max
 local function unit(x)return min(1,max(0,x)) end
@@ -98,7 +100,7 @@ function M.scenes(book,idx)
     p=paths[v[s.energy>last.energy and 5 or 7]]
    end
   end
-  s.staging1177=p
+  s.staging1177=Cues.phrase(book,idx,s,k,last,p,phrase and phrase.part1178)
  end
 end
 function M.sample(p,u)
@@ -213,7 +215,7 @@ local function arrangement(c,i,soft,b,si,rows,prev,older)
   if score>high then winner,high=j,score end
  end
  c.why1178=goals[winner]
- c.ensemble1178=lines[plots[i][winner]]
+ c.ensemble1178=Cues.release(c,b,i,soft,prev,lines[plots[i][winner]])
  return releases[cast[i][winner]],winner
 end
 function M.arrival(c,i,n,soft,b,si,rows,prev,older,room)

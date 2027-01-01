@@ -8366,6 +8366,7 @@ function CinematicAtmos._raveCloudPhraseFan(segs,n,c,ctx)
     ss[7],ss[8],ss[9],ss[10],ss[11]=r,g,b,alpha*(.87+.13*j/rays),
       (tonumber(ctx.width)or 1)*(.70+.10*j)
     ss[12],ss[13]=-4800-c.bank,100000+c.ix*1000+c.iz*8+j
+    if ctx.mask1180 then ss[10]=ss[10]*ctx.mask1180[c.bank==2 and (6-j) or j] end
     ss.family527="cloudfan";ss.color531Epoch=CinematicAtmos._raveLaserBuildEpoch680
     ss.fan519X,ss.fan519Z=fanX,fanZ
     ss.fan519Epoch=fanX and CinematicAtmos._raveLaserBuildEpoch680 or nil
@@ -16048,6 +16049,14 @@ function CinematicAtmos._buildRaveLaserSegments(Voxel3D,frame,player)
     local phraseContext={limit=continuityLimit,beatFloat=beatFloat,t=t,energy=energy,
       rave=rave,laserScale=laserScale,festivalBeam=festivalBeam,dimmer=lightingDimmer,
       groundY=groundY,width=showWidth*beamWidthScale,showHue=showHue,festival=festival,supplementary510=CinematicAtmos._raveSupplementaryFrame510,motorScale519=motorScale,bpm519=bpm}
+    -- A leased row of five dimmers, sampled once in song time. No change
+    -- to motor targets, cloud seats, shutter rights or flash participation.
+    if continuityAllowed and not CinematicAtmos._raveRapidEvent446 and
+       CinematicAtmos._raveStoryFrame556 and CinematicAtmos._raveStoryModule556 and
+       CinematicAtmos._raveStoryModule556.fanMask1180 then
+      phraseContext.mask1180=CinematicAtmos._raveStoryModule556.fanMask1180(
+          CinematicAtmos._raveStoryFrame556,festival,t)
+    end
     phraseContext.seats512=CinematicAtmos._raveCloudFanSeats512(
       continuityAllowed and phraseContext.supplementary510 or nil,candidates,quotaByBank,phraseShare,groupA,groupB,groupC,groupD,lightingFixtureOpen)
     CinematicAtmos._ravePrepareDropCloud570(candidates,quotaByBank,groundY,continuityAllowed)
@@ -18202,6 +18211,26 @@ function CinematicAtmos._drawRaveFog(Voxel3D,frame,player)
   if (choice~='director' or CinematicAtmos._raveUserChoice(S,'raveColorStory534','off')=='on') and CinematicAtmos._raveUserChoice(S,'raveFamilyColor531','off')=='on' then
     base[1],base[2],base[3]=CinematicAtmos._raveEffectTint532(CinematicAtmos._raveFestivalState(showT),'fog',.40,.44,.52)
   end
+  -- When the projectors are off there is no scattered beam light. Carry
+  -- a fraction of the existing two-color wash into ambient mist instead.
+  -- No invented hit or added fog layer. The air answers after the floor.
+  if CinematicAtmos._raveLaserScale()==0 and choice=='director' and
+      CinematicAtmos._raveUserChoice(S,'raveColorVision','standard')=='standard' and
+      CinematicAtmos._raveUserChoice(S,'ravePaletteMode','authored')=='authored' then
+    local f=CinematicAtmos._raveFestivalState(showT)
+    if f.bankOnly1180 and f.bankScore12 and (f.bankFog12 or 0)>0 and
+       not (f.manualFogLock or f.authoredOwnsFog or f.authoredOwnsAtmosphere or
+         f.authoredOwnsPalette or f.manualPaletteLock or f.playerMusicSilence or f.livingHardOff) and
+       f.paletteA and f.paletteB then
+      local u=max(0,min(1,f.bankFogPhase12))
+      local a=min(.32,f.bankFog12*3.2)*u*(2-u)
+      local r,g,b=CinematicAtmos._raveRgb(f.paletteA)
+      local rr,gg,bb=CinematicAtmos._raveRgb(f.paletteB)
+      base[1]=lerp(base[1],lerp(r,rr,u),a)
+      base[2]=lerp(base[2],lerp(g,gg,u),a)
+      base[3]=lerp(base[3],lerp(b,bb,u),a)
+    end
+  end
   V.safeCall(sh.send,sh,"baseFogColor",base)
   end
   uniforms578()
@@ -18513,6 +18542,7 @@ varying vec2 vLocal;
 varying float vAlpha;
 varying float vPhase;
 varying vec3 vPoolColor;
+varying vec3 vFloorLens;
 #ifdef VERTEX
 uniform mat4 vp;
 uniform vec3 curve;
@@ -18524,6 +18554,7 @@ vec4 position(mat4 transform_projection, vec4 vertex_position) {
   vAlpha=RaveFloorData.z;
   vPhase=RaveFloorData.w;
   vPoolColor=RaveFloorColor.rgb;
+  vFloorLens=vec3(RaveFloorShape.zw,RaveFloorColor.w);
   vec3 p=vertex_position.xyz+vec3(RaveFloorData.x*RaveFloorShape.x,0.0,RaveFloorData.y*RaveFloorShape.y);
   vec4 w=vec4(p,1.0);
   if (curve.z>0.0) { vec2 d=w.xz-curve.xy; w.y-=dot(d,d)*curve.z; }
@@ -18540,6 +18571,28 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
   float ripple=.91+.09*sin((d*8.0-vPhase*6.2831853)-time*1.8);
   vec3 c=min(vec3(1.0),vPoolColor*(1.12+.28*core)+vec3(.025));
   float a=vAlpha*feather*(.72+.28*core)*ripple*(.82+.18*clamp(ravePulse,0.0,1.0));
+  // Existing landing pools encode a zero lens and retain their optics.
+  // Lens motion comes from the song, once per batch on the CPU. No new
+  // texture, pass, scene geometry or independent animation clock.
+  if (vFloorLens.z>.5) {
+    vec2 p=vec2(dot(vLocal,vFloorLens.xy),dot(vLocal,vec2(-vFloorLens.y,vFloorLens.x)));
+    vec2 u=abs(p);
+    float m=vFloorLens.z;
+    float k;
+    if (m<1.5) k=abs(d-.49);
+    else if (m<2.5) k=abs(u.x-.27);
+    else if (m<3.5) k=abs(d*d-.72*abs(u.x-u.y));
+    else if (m<4.5) k=min(u.x,u.y);
+    else if (m<5.5) k=abs(u.y-abs(.42-1.3*p.x*p.x));
+    else if (m<6.5) k=abs(u.x+u.y-.60);
+    else if (m<7.5) k=length(vec2(u.x-.39,u.y));
+    else if (m<8.5) k=length(fract(p*2.0+.5)-.5)*.65;
+    else if (m<9.5) k=min(abs(u.x-.42),u.x);
+    else if (m<10.5) k=max(0.0,.52-length(p+vec2(.28,0.0)));
+    else if (m<11.5) k=abs(u.x-.61*(p.y+.47));
+    else k=min(abs(d-.56),abs(p.x)+max(0.0,-p.y));
+    a*=.28+.72*(1.0-smoothstep(.035,.24,k));
+  }
   return vec4(c,clamp(a,0.0,.54))*color;
 }
 #endif
@@ -18695,6 +18748,21 @@ function CinematicAtmos._buildRaveFloorRows(Voxel3D,frame,player)
         end
         q=q+1
       end
+    end
+  end
+  -- With the user laser master off, eligible floor illumination follows
+  -- its own channel. A blocked laser cue alone cannot open this path.
+  if count==0 and festival.bankOnly1180 and CinematicAtmos._raveLasersSuppressed~=true
+      and not CinematicAtmos._raveVisualsSuppressed and CinematicAtmos._raveLaserScale()==0 then
+    local wash=cachedRequire('DirectorFloorWash1180')
+    if wash then
+      local site=CinematicAtmos._raveMapLocalAnchor(Voxel3D,player)
+      local level=rave*floorScale*max(0,tonumber(show.floor) or 1)
+      local motion=CinematicAtmos._raveUserChoice(weatherSettings(),'raveGoboAnimation','off')=='director'
+      local tint=CinematicAtmos._raveUserChoice(weatherSettings(),'raveFamilyColor531','off')=='on' and
+         CinematicAtmos._raveUserChoice(weatherSettings(),'raveFloorLedColor532','director')
+      n=wash.build(CinematicAtmos,FWfloor639,envBanks464,festival,site,rows,maxPools,level,motion,tint)
+      q=n/4
     end
   end
   CinematicAtmos._trimReceiverRows618(rows,n,old,CinematicAtmos._floorSpare618,48)
@@ -19786,6 +19854,11 @@ function CinematicAtmos._buildRaveEnvironmentRows(Voxel3D,frame,player)
   -- legacy projector alpha/phase and four neutral motor rates.
   local legacyFixtureBridge=cachedRequire("DirectorLegacyFixtureBridge463")
   local function ownedGobo(x,z,phase,alpha)
+    -- Apply the phrase once per physical projector. Its terrain fragments
+    -- share a single exposure, phase and unchanged optical footprint.
+    if f.bankScore12 and (f.bankGobo1180 or 0)>0 and envBanks464 and envBanks464.siteBank then
+      alpha=alpha*f.bankScore12.sample(f,'gobo',x,z,envBanks464.siteBank(x,z),1)
+    end
     if legacyFixtureBridge and type(legacyFixtureBridge.gobo)=='function' then
       return legacyFixtureBridge.gobo(f,x,z,phase,alpha)
     end

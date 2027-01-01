@@ -1,6 +1,6 @@
 """Rebuild an exact ZIP for the selected pair using verified local byte ranges.
 
-Run in the unpacked Pass1179 recovery directory. No extra dependencies, unpacking of
+Run in the unpacked Pass1181 recovery directory. No extra dependencies, unpacking of
 the donor or processing of the user's music. Requires Python 3.11 or newer.
 """
 from pathlib import Path

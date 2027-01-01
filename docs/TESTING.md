@@ -1,4 +1,25 @@
-# Director Studio performance preview · 4.2.0-dev.5
+# Test results · 4.2.0-dev.7
+
+The lighting decisions were checked for 80 bundled songs with seven Directors. The 560 combinations responded in the sampled scenes. Of 1,127 checked arrivals, 294 were soft returns. Imported and folder-linked feature data also passed 1,092 checks with verified and uncertain beat timing. These are engineering samples. Listening and full visual review remain open.
+
+## Yellow with lasers off
+
+The comparison used the exact dev.6 and dev.7 installers with Gen1Recomp 0.4.12 and DramaticShapeVoxelMod 1.11.2. Both ran in Pallet Town at 672 × 378 on Linux with Mesa llvmpipe software rendering and a null audio driver. Quality was Max with auto performance off, both cloud banks on and No Flash enabled. All 61 off checks produced zero laser segments. All seven Directors had both ground and professional light output at 1:31.800 in Melodic Symbiose. Turning lasers on produced 255 segments in the control.
+
+| Measurement | dev.6 | dev.7 |
+| --- | ---: | ---: |
+| Normal playback median frame interval, 36 frames | 689 ms | 937 ms |
+| Full survey peak process memory | 1,058 MiB | 1,070 MiB |
+| Follow-up median frame interval, 72 held frames per version | 583 ms | 618 ms |
+| Follow-up 95th percentile frame interval | 819 ms | 810 ms |
+
+Longer frame intervals mean slower rendering. The full test still had terrain work after 215 seconds of waiting in both versions. Loading progress and background workloads differed. Two additional pairs reversed the order of the builds and held six matching source positions. Median frames remained slower in dev.7. Most of the gap was outside the three timed lighting functions. The cause is unresolved.
+
+A separate simulated phone workload used less CPU time and temporary Lua memory for lighting. That result does not establish a gameplay speedup. No quality limits were reduced. Low-end hardware, long play sessions and Crystal still need testing. Keep an earlier installer if performance is a concern.
+
+---
+
+## Earlier results · Director Studio performance preview · 4.2.0-dev.5
 
 This prerelease keeps the dev.4 choreography and reduces temporary allocations in show planning, laser movement, clouds and weather. It also releases discarded audio sources, sample buffers and graphics resources earlier. Held decks, crossfades and prepared audio have separate ownership checks.
 
