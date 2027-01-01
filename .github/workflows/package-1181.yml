@@ -1,0 +1,44 @@
+name: Package Poké Rave Lights Without Lasers
+on:
+  push:
+    branches: ['package/4.2.0-dev.7-pass1181']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    if: github.repository == 'THCrazy420/Gen1recomp-Poke-Rave'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      REPO: THCrazy420/Gen1recomp-Poke-Rave
+      SOURCE: 3cdf0dc64b460f5431027fc1c3a5de3e9173fac0
+      ASSET: rave_fx-4.2.0-dev.7.zip
+      EXPECTED: ec562b1a6d70c2a31f170726d28822b4041eab5abf45a21422e3862959ca2f9d
+    steps:
+      - name: Check the audited commit and the release documents
+        run: |
+          git init -q .
+          git fetch --quiet --depth=2 "https://github.com/$REPO.git" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          git diff --exit-code "$SOURCE" HEAD -- build.py overlay recovery
+          echo '9b8701cbd22a1bf35d99ad1fe7dc80fd086fc813464a578b7b7eb6d8205fdc85  release-assets/Checksums-1181.txt' | sha256sum -c -
+      - name: Reuse the verified unchanged assets from this repository's own stable installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 4.1.0 --repo "$REPO" --pattern rave_fx-4.1.0.zip
+          echo '497054fda966ab82e728c16e2dd0f929faab5210a20080563b971d37cb82529e  rave_fx-4.1.0.zip' | sha256sum -c -
+      - name: Rebuild the complete ZIP and verify the installer and its checksum
+        run: |
+          python3 build.py rave_fx-4.1.0.zip "release-assets/$ASSET"
+          cd release-assets
+          echo "$EXPECTED  $ASSET" | sha256sum -c -
+          sha256sum -c Checksums-1181.txt
+      - name: Attach to the exact empty release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$REPO/releases/506088545" | jq -e --arg commit "$SOURCE" '.draft and (.prerelease == false) and .tag_name == "4.2.0-dev.7" and .target_commitish == $commit and (.assets | length == 0)'
+          cd release-assets
+          gh release upload 4.2.0-dev.7 --repo "$REPO" "$ASSET" Director-Guide-1181.html Checksums-1181.txt
